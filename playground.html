@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="css/scenes.css">
 <script src="js/theme.js"></script>
 <script src="js/leaves.js"></script>
+<script src="js/site-config.js"></script>
+<script src="js/template-apply.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -28,31 +30,30 @@
 
 <main id="page" class="page">
 
-<div class="page-title-row">
-  <h1 class="page-title">Playground</h1>
-  <span class="page-count">(7 live experiments &amp; games — click to launch, or press ⌘K)</span>
+<div class="page-top-hero">
+  <div class="page-title-row">
+    <h1 class="page-title">Playground</h1>
+    <span class="page-count">(7 playable games &amp; experiments — click to launch)</span>
+  </div>
+  <div class="page-scene" data-scene="juggle"></div>
 </div>
 
 <div class="pg-grid">
-  <button class="pg-cell" data-app="waves">
+  <button class="pg-cell" data-app="flappy">
+    <span class="pg-cell-top"><span class="glyph">➤</span><span class="pg-launch">↗</span></span>
+    <span><span class="pg-name">Paper Bird</span><span class="pg-desc">Tap or space to glide through the gates</span></span>
+  </button>
+  <button class="pg-cell" data-app="snake">
     <span class="pg-cell-top"><span class="glyph">∿</span><span class="pg-launch">↗</span></span>
-    <span><span class="pg-name">Wave Shader</span><span class="pg-desc">Interactive sine field with live controls</span></span>
+    <span><span class="pg-name">Ink Snake</span><span class="pg-desc">Classic grid snake — arrows, WASD or swipe</span></span>
   </button>
-  <button class="pg-cell" data-app="particles">
-    <span class="pg-cell-top"><span class="glyph">∴</span><span class="pg-launch">↗</span></span>
-    <span><span class="pg-name">Particle Field</span><span class="pg-desc">Physics sandbox — attract, repel, burst</span></span>
+  <button class="pg-cell" data-app="breaker">
+    <span class="pg-cell-top"><span class="glyph">▤</span><span class="pg-launch">↗</span></span>
+    <span><span class="pg-name">Brick Breaker</span><span class="pg-desc">Clear the ink blocks — mouse, touch or arrows</span></span>
   </button>
-  <button class="pg-cell" data-app="theme">
-    <span class="pg-cell-top"><span class="glyph">◐</span><span class="pg-launch">↗</span></span>
-    <span><span class="pg-name">Theme Engine</span><span class="pg-desc">Re-ink the entire portfolio — persists</span></span>
-  </button>
-  <button class="pg-cell" data-app="cmdk">
-    <span class="pg-cell-top"><span class="glyph">⌘</span><span class="pg-launch">↗</span></span>
-    <span><span class="pg-name">CmdK Menu</span><span class="pg-desc">Fuzzy command palette that runs this site</span></span>
-  </button>
-  <button class="pg-cell" data-app="ascii">
-    <span class="pg-cell-top"><span class="glyph">▞</span><span class="pg-launch">↗</span></span>
-    <span><span class="pg-name">ASCII Cam</span><span class="pg-desc">See yourself in text — 4 display modes</span></span>
+  <button class="pg-cell" data-app="stack">
+    <span class="pg-cell-top"><span class="glyph">≡</span><span class="pg-launch">↗</span></span>
+    <span><span class="pg-name">Stack</span><span class="pg-desc">One-tap timing — slice clean, build tall</span></span>
   </button>
   <button class="pg-cell" data-app="runner">
     <span class="pg-cell-top"><span class="glyph">◉</span><span class="pg-launch">↗</span></span>
@@ -62,14 +63,17 @@
     <span class="pg-cell-top"><span class="glyph">⧉</span><span class="pg-launch">↗</span></span>
     <span><span class="pg-name">Pairs</span><span class="pg-desc">Memory match — 8 glyphs, fewest moves wins</span></span>
   </button>
+  <button class="pg-cell" data-app="booth">
+    <span class="pg-cell-top"><span class="glyph">▣</span><span class="pg-launch">↗</span></span>
+    <span><span class="pg-name">Ink Photobooth</span><span class="pg-desc">Halftone Polaroid &amp; passport sheet — save PNG</span></span>
+  </button>
 </div>
-
-<div class="page-scene" data-scene="juggle"></div>
 
 </main>
 
 <footer>
   <span class="label">Sohin Santhosh</span>
+  <a class="label footer-template" href="template.html">Use this template ↗</a>
 </footer>
 
 <!-- Experiment modal -->
@@ -85,10 +89,10 @@
 <script src="js/router.js"></script>
 <script src="js/main.js"></script>
 <script src="js/playground.js"></script>
-<script src="js/cursor.js"></script>
 <script src="js/scenes.js"></script>
 <script src="js/ambient.js"></script>
 <script src="js/flora.js"></script>
+<script src="js/projects-data.js"></script>
 <script src="js/dock.js"></script>
 </body>
 </html>

@@ -207,12 +207,16 @@
         S('M188 178 q3 -6 0 -12', W3, 'steam s2') +
         S('M176 184 h16 v13 q0 4 -4 4 h-8 q-4 0 -4 -4 Z', W2) +
         S('M192 188 q6 0 6 5 t-6 5', W3) +
-        // laptop
-        S('M212 194 L219 150 h44 l7 44 Z', W2) +
-        S('M206 194 h68 q0 6 -6 6 h-56 q-6 0 -6 -6 Z', W2) +
-        '<g class="code-lines">' +
-          S('M226 160 h22', W3, 'cl cl1') + S('M226 168 h32', W3, 'cl cl2') +
-          S('M226 176 h17', W3, 'cl cl3') + S('M226 184 h27', W3, 'cl cl4') +
+        // Angled screen and a shallow keyboard deck resting on the desk.
+        '<g class="desk-laptop">' +
+          S('M210 186 L214 151 Q214 148 217 148 L255 144 Q258 144 258 147 L254 182 Z', W2) +
+          S('M218 152 L254 148 L250 178 L214 182 Z M258 147 L261 149 L257 181 L254 182', 1.1) +
+          S('M210 186 L254 182 L275 193 L226 197 Z M226 197 Q226 200 229 200 L272 197 Q275 197 275 193', W2) +
+          S('M210 186 v2 L229 200 M219 187 l36 -3 M224 190 l36 -3 M234 193 l12 -1 l4 2 l-12 1 Z', 1.1) +
+          '<g class="code-lines">' +
+            S('M222 157 l17 -2', W3, 'cl cl1') + S('M221 164 l23 -2.5', W3, 'cl cl2') +
+            S('M220 171 l14 -1.5', W3, 'cl cl3') + S('M219 177 l21 -2.3', W3, 'cl cl4') +
+          '</g>' +
         '</g>' +
         // chair
         S('M348 154 V212', W1) +
@@ -270,40 +274,72 @@
 
     /* --- Playground --- */
     juggle: {
-      vb: '0 0 430 320',
-      label: 'Sohin juggling geometric shapes',
-      acts: [{ name: 'play', ms: 9000 }],
+      vb: '0 -12 430 332',
+      label: 'Sohin smoothly juggling three geometric shapes beside his cat',
+      acts: [{ name: 'play', ms: 6400 }],
       svg:
         floor(16, 414, 284) +
-        '<g class="balls">' +
-          C(188, 138, 11, W1, 'jb jb1') +
-          R(202, 127, 21, 21, 4, W1, 'jb jb2') +
-          S('M242 126 l12 22 h-24 Z', W1, 'jb jb3') +
-          C(272, 138, 8.5, W1, 'jb jb4') +
-        '</g>' +
-        cat(140) +
-        '<g class="walker juggle-fig" transform="translate(214,284)">' + standing() + '</g>',
+        cat(152) +
+        '<g class="juggle-rig" transform="translate(206,284)">' +
+          '<g class="j-body">' +
+            // legs
+            '<g class="j-legs">' +
+              S('M-6 -108 L-8 -6', W1) + S('M-15 -4 h17', W1) +
+              S('M6 -108 L8 -6', W1) + S('M-1 -4 h17', W1) +
+            '</g>' +
+            // torso & neck
+            S('M-15 -168 Q-18 -138 -15 -110 Q0 -103 15 -110 Q18 -138 15 -168 Q0 -175 -15 -168 Z', W1) +
+            S('M0 -179 V-172', W2) +
+            // head (rotates gently tracking the peak)
+            '<g class="headG j-head">' +
+              C(0, -196, 17, W1) +
+              S('M-14 -207 Q0 -217 14 -207', W2) +
+              C(-6.5, -197, 5.4, W3) + C(7.5, -197, 5.4, W3) + S('M-1.1 -197 h1.6', W3) +
+              Dot(-6.5, -197, 1.5) + Dot(7.5, -197, 1.5) +
+            '</g>' +
+            // IK arms (updated every frame by JS)
+            '<path class="j-arm-l" fill="none" stroke="' + INK + '" stroke-width="' + W2 + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<path class="j-arm-r" fill="none" stroke="' + INK + '" stroke-width="' + W2 + '" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<circle class="j-hand-l" r="4.6" fill="var(--bg,#fff)" stroke="' + INK + '" stroke-width="' + W3 + '"/>' +
+            '<circle class="j-hand-r" r="4.6" fill="var(--bg,#fff)" stroke="' + INK + '" stroke-width="' + W3 + '"/>' +
+          '</g>' +
+          // 3 shapes in local rig coords (0,0 = feet between ankles)
+          '<g class="jb j-b0">' + C(0, 0, 10, W1) + '</g>' +
+          '<g class="jb j-b1">' + R(-9, -9, 18, 18, 4, W1) + '</g>' +
+          '<g class="jb j-b2">' + S('M0 -11 l11 20 h-22 Z', W1) + '</g>' +
+        '</g>',
     },
 
     /* --- Contact --- */
     plane: {
       vb: '0 0 430 320',
-      label: 'Sohin launching a paper plane towards a mailbox',
-      acts: [{ name: 'send', ms: 7200 }],
+      label: 'Sohin launching a paper plane along an arc into a mailbox whose flag pops up',
+      acts: [{ name: 'send', ms: 6400 }],
       svg:
         floor(16, 414, 284) +
+        // dashed arc trajectory behind the plane
+        '<path class="plane-arc" d="M168 158 Q256 64 338 152" fill="none" stroke="' + INK + '" stroke-width="1.4" stroke-dasharray="4 6" opacity="0.28"/>' +
         '<g class="plane-g">' +
           S('M0 0 L34 12 L0 24 L9 12 Z', W2, 'plane') +
-          S('M-6 12 q-40 -6 -76 4', 1.4, 'trail') +
+          S('M9 12 L34 12', 1.1) +
+        '</g>' +
+        // arrival puff when plane slips in
+        '<g class="plane-puff" stroke="' + INK + '" stroke-width="1.6" stroke-linecap="round">' +
+          '<path d="M328 134 l-6 -7 M340 128 v-9 M354 134 l6 -7"/>' +
         '</g>' +
         '<g class="mailbox">' +
-          R(330, 142, 58, 42, 5, W1) +
-          S('M330 148 l29 21 29 -21', W2) +
-          S('M359 184 V250', W1) +
-          S('M340 252 h38', W1) +
+          R(330, 142, 60, 42, 6, W1) +
+          S('M330 148 l30 20 30 -20', W2) +
+          S('M360 184 V252', W1) +
+          S('M340 252 h40', W1) +
+          // popping mail flag
+          '<g class="mail-flag">' +
+            S('M390 158 V126', W2) +
+            R(390, 126, 16, 10, 1.5, W2) +
+          '</g>' +
         '</g>' +
-        plant(-48) +
-        '<g class="walker plane-fig" transform="translate(156,284)">' + standing() + '</g>',
+        plant(-44) +
+        '<g class="walker plane-fig" transform="translate(152,284)">' + standing() + '</g>',
     },
   };
 
@@ -323,10 +359,183 @@
     const svg = host.querySelector('svg');
     if (REDUCED) { svg.classList.add('act-code', 'still'); return; }
 
+    /* True 60fps 2-bone IK + parabolic 3-ball cascade for Playground */
+    if (key === 'juggle') {
+      const body = svg.querySelector('.j-body');
+      const head = svg.querySelector('.j-head');
+      const armL = svg.querySelector('.j-arm-l');
+      const armR = svg.querySelector('.j-arm-r');
+      const handL = svg.querySelector('.j-hand-l');
+      const handR = svg.querySelector('.j-hand-r');
+      const balls = [
+        svg.querySelector('.j-b0'),
+        svg.querySelector('.j-b1'),
+        svg.querySelector('.j-b2'),
+      ];
+
+      const BEAT = 0.54;             // seconds between catches
+      const DWELL = 0.62;            // fraction of a beat spent carrying ball in hand
+      const HAND_PERIOD = 2 * BEAT;  // each hand throws every 2 beats
+      const CYCLE = 6 * BEAT;        // ball returns to same hand after 6 beats
+      const L1 = 36, L2 = 36;        // upper arm & forearm lengths
+      const SL = [-14, -164];        // left shoulder
+      const SR = [14, -164];         // right shoulder
+      const CL = [-50, -136];        // left hand orbit center
+      const CR = [50, -136];         // right hand orbit center
+      const RX = 15, RY = 12;        // smooth hand scoop ellipse
+      const PEAK_Y = -268;           // apex well above crown (-213)
+
+      // Smooth hand position: catch outside -> dip down -> throw inside -> arc back
+      function handAt(side, phase) {
+        const theta = ((phase % 1) + 1) % 1 * Math.PI * 2;
+        const c = side === 0 ? CL : CR;
+        const s = side === 0 ? -1 : 1;
+        return [
+          c[0] - s * RX * Math.cos(theta),
+          c[1] - RY * Math.sin(theta),
+        ];
+      }
+
+      // 2-bone elbow IK bending naturally outward-down
+      function solveElbow(sh, hand, bendSign) {
+        const dx = hand[0] - sh[0];
+        const dy = hand[1] - sh[1];
+        const raw = Math.hypot(dx, dy) || 1;
+        const d = Math.max(Math.abs(L1 - L2) + 2, Math.min(L1 + L2 - 1, raw));
+        const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+        const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+        const mx = sh[0] + (dx / raw) * a;
+        const my = sh[1] + (dy / raw) * a;
+        const nx = (-dy / raw) * bendSign;
+        const ny = (dx / raw) * bendSign;
+        return [mx + nx * h, my + ny * h];
+      }
+
+      function renderJuggle(sec) {
+        // Left hand catches at phase 0.5 (outer), throws at phase 0.5 + DWELL/2
+        const catchPhase = 0.5;
+        const pL = (sec / HAND_PERIOD + catchPhase) % 1;
+        const pR = ((sec - BEAT) / HAND_PERIOD + catchPhase) % 1;
+        const hL = handAt(0, pL);
+        const hR = handAt(1, pR);
+
+        // Subtle knee/body dip peaking right after each catch
+        const dipL = Math.max(0, Math.sin(Math.max(0, pL - 0.5) * Math.PI * 2));
+        const dipR = Math.max(0, Math.sin(Math.max(0, pR - 0.5) * Math.PI * 2));
+        const bob = (dipL + dipR) * 2.4;
+
+        const shL = [SL[0], SL[1]];
+        const shR = [SR[0], SR[1]];
+        const adjHL = [hL[0], hL[1] - bob];
+        const adjHR = [hR[0], hR[1] - bob];
+        const elL = solveElbow(shL, adjHL, -1);
+        const elR = solveElbow(shR, adjHR, 1);
+
+        body.setAttribute('transform', 'translate(0 ' + bob.toFixed(2) + ')');
+        armL.setAttribute('d', 'M' + shL[0] + ' ' + shL[1] + ' L' + elL[0].toFixed(1) + ' ' + elL[1].toFixed(1) + ' L' + adjHL[0].toFixed(1) + ' ' + adjHL[1].toFixed(1));
+        armR.setAttribute('d', 'M' + shR[0] + ' ' + shR[1] + ' L' + elR[0].toFixed(1) + ' ' + elR[1].toFixed(1) + ' L' + adjHR[0].toFixed(1) + ' ' + adjHR[1].toFixed(1));
+        handL.setAttribute('cx', adjHL[0].toFixed(1));
+        handL.setAttribute('cy', adjHL[1].toFixed(1));
+        handR.setAttribute('cx', adjHR[0].toFixed(1));
+        handR.setAttribute('cy', adjHR[1].toFixed(1));
+
+        // Exact throw & catch positions for parabolic flight
+        const dwellPhase = DWELL / 2;
+        const flightTime = 3 * BEAT - DWELL * BEAT;
+        const throwL = handAt(0, catchPhase + dwellPhase);
+        const throwR = handAt(1, catchPhase + dwellPhase);
+        const catchL = handAt(0, catchPhase);
+        const catchR = handAt(1, catchPhase);
+
+        let lookX = 0;
+        let airCount = 0;
+
+        balls.forEach((el, idx) => {
+          const bt = (((sec - idx * BEAT) % CYCLE) + CYCLE) % CYCLE;
+          let x, y;
+          if (bt < DWELL * BEAT) {
+            // carried smoothly inside left hand
+            const hp = catchPhase + (bt / HAND_PERIOD);
+            [x, y] = handAt(0, hp);
+            y -= 8;
+          } else if (bt < 3 * BEAT) {
+            // parabolic flight L -> R (high overhead clearance)
+            const u = (bt - DWELL * BEAT) / flightTime;
+            x = throwL[0] + (catchR[0] - throwL[0]) * u;
+            const linY = (throwL[1] - 8) + ((catchR[1] - 8) - (throwL[1] - 8)) * u;
+            const arc = (linY - PEAK_Y) * Math.pow(4 * u * (1 - u), 0.72);
+            y = linY - arc;
+            lookX += x;
+            airCount++;
+          } else if (bt < 3 * BEAT + DWELL * BEAT) {
+            // carried smoothly inside right hand
+            const hp = catchPhase + ((bt - 3 * BEAT) / HAND_PERIOD);
+            [x, y] = handAt(1, hp);
+            y -= 8;
+          } else {
+            // parabolic flight R -> L (high overhead clearance)
+            const u = (bt - (3 * BEAT + DWELL * BEAT)) / flightTime;
+            x = throwR[0] + (catchL[0] - throwR[0]) * u;
+            const linY = (throwR[1] - 8) + ((catchL[1] - 8) - (throwR[1] - 8)) * u;
+            const arc = (linY - PEAK_Y) * Math.pow(4 * u * (1 - u), 0.72);
+            y = linY - arc;
+            lookX += x;
+            airCount++;
+          }
+
+          const spin = (sec * (idx === 1 ? -135 : 110) + idx * 55) % 360;
+          el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + spin.toFixed(1) + ')');
+        });
+
+        const avgX = airCount ? lookX / airCount : 0;
+        const tilt = Math.max(-7, Math.min(7, avgX * 0.14));
+        head.setAttribute('transform', 'rotate(' + tilt.toFixed(2) + ' 0 -179)');
+      }
+
+      if (REDUCED) {
+        renderJuggle(0.42);
+        return;
+      }
+
+      let raf = 0;
+      let elapsed = 0;
+      let lastTs = null;
+      let inView = !('IntersectionObserver' in window);
+
+      function frame(ts) {
+        if (lastTs !== null) elapsed += Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        renderJuggle(elapsed);
+        raf = requestAnimationFrame(frame);
+      }
+      function syncJuggle() {
+        const live = inView && !document.hidden && svg.isConnected;
+        if (live && !raf) {
+          lastTs = null;
+          raf = requestAnimationFrame(frame);
+        } else if (!live && raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+          lastTs = null;
+        }
+      }
+      if ('IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+          entries.forEach((en) => { inView = en.isIntersecting; syncJuggle(); });
+        }, { threshold: 0.05 }).observe(host);
+      }
+      document.addEventListener('visibilitychange', syncJuggle);
+      renderJuggle(0.42);
+      syncJuggle();
+      return;
+    }
+
     const acts = scene.acts;
     let i = -1;
     let timer = 0;
     let running = false;
+    let visible = !('IntersectionObserver' in window);
+    let held = false;
 
     function next() {
       i = (i + 1) % acts.length;
@@ -343,12 +552,30 @@
        straight to the desk the moment it came back into view; the
        story opening with him walking in is the one start that has
        nothing before it to jump from. */
-    function start() { if (!running) { running = true; i = -1; next(); } }
+    function start() { if (!running && !held && svg.isConnected) { running = true; i = -1; next(); } }
     function stop() { running = false; clearTimeout(timer); }
+    if (key === 'desk') {
+      svg.addEventListener('scene:hold', () => {
+        if (held) return;
+        held = true;
+        stop();
+        acts.forEach((act) => svg.classList.remove('act-' + act.name));
+        svg.classList.add('act-code');
+      });
+      svg.addEventListener('scene:release', () => {
+        if (!held) return;
+        held = false;
+        if (visible) start();
+      });
+    }
 
     if ('IntersectionObserver' in window) {
       new IntersectionObserver((entries) => {
-        entries.forEach((en) => (en.isIntersecting ? start() : stop()));
+        entries.forEach((en) => {
+          visible = en.isIntersecting;
+          if (visible) start();
+          else stop();
+        });
       }, { threshold: 0.15 }).observe(host);
     } else {
       start();

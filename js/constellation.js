@@ -89,6 +89,7 @@
       readout.style.setProperty('--brand', T.readable(b.data.hex));
     }
     readout.classList.toggle('show', !!b);
+    if (REDUCED) paint(false);
   }
 
   /* ---------- Geometry ---------- */
@@ -125,29 +126,30 @@
   }
   readInk();
 
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
+  function paint(advance) {
     const ink = INK;
 
     bodies.forEach((b) => {
-      const slow = focused ? (b === focused ? 0.05 : 0.22) : 1;
-      b.angle += b.speed * 16 * slow;
-      b.wob += b.wobSpeed * 16 * slow;
+      if (advance) {
+        const slow = focused ? (b === focused ? 0.05 : 0.22) : 1;
+        b.angle += b.speed * 16 * slow;
+        b.wob += b.wobSpeed * 16 * slow;
+      }
 
-      const wobble = Math.sin(b.wob) * 9;
+      const wobble = REDUCED ? 0 : Math.sin(b.wob) * 9;
       b.x = cx + Math.cos(b.angle) * (rx[b.ring] + wobble);
       b.y = cy + Math.sin(b.angle) * (ry[b.ring] + wobble * 0.4);
 
       // far side of the ellipse sits back: smaller and fainter
       const depth = 0.5 + 0.5 * Math.sin(b.angle);
-      b.s = 0.68 + depth * 0.36;
+      b.s = REDUCED ? 1 : 0.68 + depth * 0.36;
       /* the far side of an orbit sinks back, but not so far it
          disappears: 0.45 at the back read as missing, not distant */
-      b.o = 0.62 + depth * 0.38;
+      b.o = REDUCED ? 1 : 0.62 + depth * 0.38;
 
       const el = b.el;
       el.style.transform =
-        'translate(' + (b.x - 22).toFixed(1) + 'px,' + (b.y - 22).toFixed(1) + 'px) scale(' + b.s.toFixed(3) + ')';
+        'translate(' + b.x.toFixed(1) + 'px,' + b.y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + b.s.toFixed(3) + ')';
       el.style.opacity = (focused && b !== focused ? b.o * 0.3 : b.o).toFixed(3);
       el.style.zIndex = Math.round(depth * 100);
     });
@@ -183,7 +185,11 @@
         ctx.stroke();
       }
     }
-    void t;
+  }
+
+  function frame() {
+    raf = requestAnimationFrame(frame);
+    paint(true);
   }
 
   /* ---------- Run ---------- */
@@ -191,27 +197,18 @@
   function start() { if (!raf) raf = requestAnimationFrame(frame); }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
-  function staticFrame() {
-    // reduced motion: lay the bodies out once and leave them be
-    bodies.forEach((b) => {
-      b.x = cx + Math.cos(b.angle) * rx[b.ring];
-      b.y = cy + Math.sin(b.angle) * ry[b.ring];
-      b.el.style.transform = 'translate(' + (b.x - 22).toFixed(1) + 'px,' + (b.y - 22).toFixed(1) + 'px)';
-      b.el.style.opacity = '1';
-    });
-  }
-
   measure();
-  window.addEventListener('resize', () => { measure(); if (REDUCED) staticFrame(); });
+  paint(false);
+  window.addEventListener('resize', () => { measure(); paint(false); });
 
-  if (REDUCED) {
-    staticFrame();
-  } else if ('IntersectionObserver' in window) {
-    new IntersectionObserver((entries) => {
-      entries.forEach((en) => (en.isIntersecting ? start() : stop()));
-    }, { threshold: 0.05 }).observe(sky);
-  } else {
-    start();
+  if (!REDUCED) {
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((entries) => {
+        entries.forEach((en) => (en.isIntersecting ? start() : stop()));
+      }, { threshold: 0.05 }).observe(sky);
+    } else {
+      start();
+    }
   }
 
   document.addEventListener('visibilitychange', () => {
@@ -227,6 +224,7 @@
       if (ok) {
         readInk();
         bodies.forEach((b) => b.el.style.setProperty('--brand', T.readable(b.data.hex)));
+        if (REDUCED) paint(false);
       }
       return ok;
     };

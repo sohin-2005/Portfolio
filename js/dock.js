@@ -125,7 +125,24 @@
     panel.appendChild(gLeaf);
   }
 
-  /* trigger */
+  /* trigger — shown only on the owner's portfolio, never on customized/exported copies */
+  if (!window.__ACTIVE_SITE_CONFIG?.customized) {
+    const gTpl = document.createElement('div');
+    gTpl.className = 'dock-group';
+    const tplLink = document.createElement('a');
+    tplLink.className = 'dock-template-link';
+    tplLink.href = 'template.html';
+    tplLink.textContent = 'Use this template ↗';
+    tplLink.style.cssText =
+      'display:flex;align-items:center;justify-content:center;padding:8px 12px;' +
+      'border-radius:10px;border:1px solid color-mix(in srgb, var(--ink) 20%, transparent);' +
+      'color:var(--ink);text-decoration:none;font-size:11px;font-weight:600;' +
+      'letter-spacing:0.06em;text-transform:uppercase;transition:border-color .2s ease;';
+    tplLink.addEventListener('click', () => setOpen(false));
+    gTpl.appendChild(tplLink);
+    panel.appendChild(gTpl);
+  }
+
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'dock-toggle';

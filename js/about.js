@@ -89,6 +89,56 @@
   }
 
   /* ============================================================
+     Rotating lead headline (About page)
+     ============================================================ */
+  const lead = document.querySelector('.about-body .big');
+  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const customized = Boolean(window.__ACTIVE_SITE_CONFIG?.customized);
+
+  if (lead && !still && !customized) {
+    const lines = [
+      lead.textContent.trim(),
+      'Turning curiosity about LLMs, agentic AI, and software systems into tools people enjoy using.',
+      'Shipping clean APIs, sharp interfaces, and applied ML pipelines from rough idea to product.',
+      'Working where reliable full-stack engineering meets generative AI, automation, and AI safety.',
+      'Building end to end — from PostgreSQL schemas and FastAPI services to polished React UIs.',
+    ];
+
+    const spans = lines.map((text, idx) => {
+      const span = document.createElement('span');
+      span.className = idx === 0 ? 'big-line is-on' : 'big-line';
+      if (idx > 0) span.setAttribute('aria-hidden', 'true');
+      span.textContent = text;
+      return span;
+    });
+
+    lead.classList.add('is-rotating');
+    lead.replaceChildren(...spans);
+
+    let active = 0;
+    let paused = false;
+    let exitTimer = null;
+
+    lead.addEventListener('mouseenter', () => { paused = true; });
+    lead.addEventListener('mouseleave', () => { paused = false; });
+
+    setInterval(() => {
+      if (paused || document.hidden) return;
+      const prev = spans[active];
+      active = (active + 1) % spans.length;
+      const next = spans[active];
+
+      prev.classList.remove('is-on');
+      prev.classList.add('is-out');
+      next.classList.remove('is-out');
+      next.classList.add('is-on');
+
+      if (exitTimer) clearTimeout(exitTimer);
+      exitTimer = setTimeout(() => { prev.classList.remove('is-out'); }, 600);
+    }, 4200);
+  }
+
+  /* ============================================================
      Portrait
      ============================================================ */
   const portrait = document.querySelector('.portrait');
@@ -108,7 +158,6 @@
   const disc = portrait.querySelector('.portrait-disc');
   const img = portrait.querySelector('.portrait-img');
   const fine = window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (disc && img && fine && !still) {
     disc.addEventListener('mousemove', (e) => {

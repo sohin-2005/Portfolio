@@ -37,537 +37,1448 @@
   }
 
   /* ============================================================
-     1. WAVE SHADER — layered sine field, mouse-warped
+     1. PAPER BIRD — Flappy Bird in ink
      ============================================================ */
-  function mountWaves(stage) {
+  function mountFlappy(stage) {
     stage.innerHTML =
       '<div class="pg-app">' +
       '  <div class="pg-view"><canvas></canvas></div>' +
       '  <div class="pg-rail">' +
-      '    <h4>Wave Shader</h4>' +
-      '    <div class="pg-ctl"><label>Speed <span id="wvS">1.0</span></label><input id="wSpeed" type="range" min="0" max="3" step="0.05" value="1"></div>' +
-      '    <div class="pg-ctl"><label>Amplitude <span id="wvA">48</span></label><input id="wAmp" type="range" min="6" max="130" step="1" value="48"></div>' +
-      '    <div class="pg-ctl"><label>Layers <span id="wvL">5</span></label><input id="wLay" type="range" min="2" max="9" step="1" value="5"></div>' +
-      '    <div class="pg-ctl"><label>Frequency <span id="wvF">1.4</span></label><input id="wFreq" type="range" min="0.3" max="3" step="0.1" value="1.4"></div>' +
-      '    <div class="pg-btn-row"><button class="pg-btn" id="wScatter">Scatter</button></div>' +
-      '    <p class="pg-note">Move the cursor over the field — the waves bend toward it. Tune the field with the sliders.</p>' +
-      '    <div class="pg-stat" id="wStat">—</div>' +
+      '    <h4>Paper Bird</h4>' +
+      '    <p class="pg-note"><strong>Space</strong>, <strong>↑</strong> or <strong>tap</strong> to flap through the gaps. Stay airborne and beat your best.</p>' +
+      '    <div class="pg-btn-row"><button class="pg-btn" id="fbStart">Start</button></div>' +
+      '    <div class="pg-stat" id="fbStat">—</div>' +
       '  </div>' +
       '</div>';
 
     const canvas = stage.querySelector('canvas');
     let { w, h, ctx } = fitCanvas(canvas);
-    const P = { speed: 1, amp: 48, layers: 5, freq: 1.4 };
-    let phases = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => i * 1.7);
-    const mouse = { x: -9999, y: -9999 };
-    let t = 0, raf = 0, frames = 0, fps = 0, last = performance.now();
+    let raf = 0, last = 0, bobT = 0;
+    let best = 0;
+    try { best = parseInt(localStorage.getItem('sohin-flappy-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
 
-    function bind(id, key, out, fmt) {
-      const inp = stage.querySelector('#' + id);
-      inp.addEventListener('input', () => {
-        P[key] = parseFloat(inp.value);
-        stage.querySelector('#' + out).textContent = fmt(P[key]);
-      });
-    }
-    bind('wSpeed', 'speed', 'wvS', (v) => v.toFixed(1));
-    bind('wAmp', 'amp', 'wvA', (v) => v.toFixed(0));
-    bind('wLay', 'layers', 'wvL', (v) => v.toFixed(0));
-    bind('wFreq', 'freq', 'wvF', (v) => v.toFixed(1));
-    stage.querySelector('#wScatter').addEventListener('click', () => {
-      phases = phases.map(() => Math.random() * Math.PI * 2);
-    });
-
-    function onMove(e) {
-      const r = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - r.left;
-      mouse.y = e.clientY - r.top;
-    }
-    function onLeave() { mouse.x = -9999; mouse.y = -9999; }
-    canvas.addEventListener('mousemove', onMove);
-    canvas.addEventListener('mouseleave', onLeave);
-
-    function onResize() { const f = fitCanvas(canvas); w = f.w; h = f.h; ctx = f.ctx; }
-    window.addEventListener('resize', onResize);
-
-    function loop(now) {
-      t += 0.016 * P.speed;
-      frames++;
-      if (now - last > 1000) { fps = frames; frames = 0; last = now; }
-      ctx.clearRect(0, 0, w, h);
-      const ink = inkRGB();
-      const L = Math.round(P.layers);
-      for (let i = 0; i < L; i++) {
-        const base = (h * (i + 1)) / (L + 1);
-        const alpha = 0.2 + 0.6 * (i / Math.max(1, L - 1));
-        ctx.strokeStyle = 'rgba(' + ink + ',' + alpha.toFixed(2) + ')';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        for (let x = 0; x <= w; x += 5) {
-          const g = Math.exp(-Math.pow((x - mouse.x) / 160, 2));
-          const pull = mouse.y > -999 ? (mouse.y - base) * 0.35 * g : 0;
-          const y =
-            base +
-            Math.sin(x * 0.01 * P.freq + t * 2 + phases[i]) * P.amp * (0.5 + 0.5 * (i / L)) +
-            Math.sin(x * 0.004 * P.freq - t + phases[i] * 2) * P.amp * 0.3 +
-            pull;
-          x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-        }
-        ctx.stroke();
-      }
-      stage.querySelector('#wStat').textContent = fps + ' fps · ' + L + ' layers';
-      raf = requestAnimationFrame(loop);
-    }
-    raf = requestAnimationFrame(loop);
-
-    return function () {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', onResize);
+    const G = {
+      state: 'ready', // ready | play | over
+      y: h * 0.48,
+      vy: 0,
+      pipes: [],
+      spawnIn: 0.9,
+      score: 0,
+      speed: 220,
+      trail: [],
     };
-  }
+    const BR = 11;
+    function birdX() { return Math.max(88, Math.min(w * 0.28, 220)); }
+    function gapSize() { return Math.max(122, 164 - G.score * 2); }
 
-  /* ============================================================
-     2. PARTICLE FIELD — physics sandbox
-     ============================================================ */
-  function mountParticles(stage) {
-    stage.innerHTML =
-      '<div class="pg-app">' +
-      '  <div class="pg-view"><canvas></canvas></div>' +
-      '  <div class="pg-rail">' +
-      '    <h4>Particle Field</h4>' +
-      '    <div class="pg-ctl"><label>Particles <span id="pcN">250</span></label><input id="pCount" type="range" min="50" max="700" step="10" value="250"></div>' +
-      '    <div class="pg-ctl"><label>Force <span id="pcF">1.0</span></label><input id="pForce" type="range" min="0.2" max="3" step="0.1" value="1"></div>' +
-      '    <div class="pg-btn-row">' +
-      '      <button class="pg-btn" id="pMode">Mode: Attract</button>' +
-      '      <button class="pg-btn" id="pBurst">Burst</button>' +
-      '      <button class="pg-btn" id="pReset">Reset</button>' +
-      '    </div>' +
-      '    <p class="pg-note">Hold the mouse down to pull the field toward the cursor. Switch mode to push it away instead.</p>' +
-      '    <div class="pg-stat" id="pStat">—</div>' +
-      '  </div>' +
-      '</div>';
+    function reset() {
+      G.y = h * 0.46;
+      G.vy = 0;
+      G.pipes = [];
+      G.spawnIn = 0.25;
+      G.score = 0;
+      G.speed = 220;
+      G.trail = [];
+    }
+    function start() {
+      reset();
+      G.state = 'play';
+      G.vy = -345;
+      stage.querySelector('#fbStart').textContent = 'Restart';
+    }
+    function flap() {
+      if (G.state === 'ready' || G.state === 'over') { start(); return; }
+      G.vy = -360;
+    }
 
-    const canvas = stage.querySelector('canvas');
-    let { w, h, ctx } = fitCanvas(canvas);
-    const P = { count: 250, force: 1, repel: false };
-    let parts = [];
-    const mouse = { x: 0, y: 0, down: false };
-    let raf = 0, frames = 0, fps = 0, last = performance.now();
-
-    function spawn(n, cx, cy, radial) {
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2;
-        parts.push({
-          x: cx !== undefined ? cx : Math.random() * w,
-          y: cy !== undefined ? cy : Math.random() * h,
-          vx: radial ? Math.cos(a) * (2 + Math.random() * 4) : (Math.random() - 0.5) * 0.6,
-          vy: radial ? Math.sin(a) * (2 + Math.random() * 4) : (Math.random() - 0.5) * 0.6,
-          r: 1 + Math.random() * 1.6,
-        });
+    function die() {
+      G.state = 'over';
+      if (G.score > best) {
+        best = G.score;
+        try { localStorage.setItem('sohin-flappy-best', String(best)); } catch (e) { /* private mode */ }
       }
     }
-    function settle() {
-      if (parts.length > P.count) parts.length = P.count;
-      else if (parts.length < P.count) spawn(P.count - parts.length);
+
+    function spawnPipe() {
+      const gap = gapSize();
+      const margin = 56;
+      const topH = margin + Math.random() * Math.max(40, h - gap - margin * 2 - 24);
+      G.pipes.push({ x: w + 24, w: 54, top: topH, gap: gap, scored: false });
     }
-    spawn(P.count);
 
-    stage.querySelector('#pCount').addEventListener('input', function () {
-      P.count = parseInt(this.value, 10);
-      stage.querySelector('#pcN').textContent = P.count;
-      settle();
-    });
-    stage.querySelector('#pForce').addEventListener('input', function () {
-      P.force = parseFloat(this.value);
-      stage.querySelector('#pcF').textContent = P.force.toFixed(1);
-    });
-    stage.querySelector('#pMode').addEventListener('click', function () {
-      P.repel = !P.repel;
-      this.textContent = 'Mode: ' + (P.repel ? 'Repel' : 'Attract');
-    });
-    stage.querySelector('#pBurst').addEventListener('click', () => {
-      spawn(120, w / 2, h / 2, true);
-    });
-    stage.querySelector('#pReset').addEventListener('click', () => {
-      parts = [];
-      spawn(P.count);
-    });
-
-    function pos(e) {
-      const r = canvas.getBoundingClientRect();
-      mouse.x = e.clientX - r.left;
-      mouse.y = e.clientY - r.top;
+    stage.querySelector('#fbStart').addEventListener('click', start);
+    canvas.addEventListener('pointerdown', flap);
+    function onKey(e) {
+      if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); flap(); }
     }
-    canvas.addEventListener('mousemove', pos);
-    canvas.addEventListener('mousedown', (e) => { pos(e); mouse.down = true; });
-    window.addEventListener('mouseup', up);
-    function up() { mouse.down = false; }
-
-    function onResize() { const f = fitCanvas(canvas); w = f.w; h = f.h; ctx = f.ctx; }
+    document.addEventListener('keydown', onKey);
+    function onResize() {
+      const f = fitCanvas(canvas);
+      w = f.w; h = f.h; ctx = f.ctx;
+      if (G.state === 'ready') G.y = h * 0.46;
+    }
     window.addEventListener('resize', onResize);
 
-    function loop(now) {
-      frames++;
-      if (now - last > 1000) { fps = frames; frames = 0; last = now; }
+    function step(dt) {
+      G.speed = Math.min(340, 220 + G.score * 4.5);
+      G.vy = Math.min(640, G.vy + 1140 * dt);
+      G.y += G.vy * dt;
+
+      G.trail.push({ x: birdX() - 10, y: G.y, life: 0.35 });
+      for (const p of G.trail) { p.x -= G.speed * dt * 0.9; p.life -= dt; }
+      G.trail = G.trail.filter((p) => p.life > 0);
+
+      G.spawnIn -= dt;
+      if (G.spawnIn <= 0) {
+        spawnPipe();
+        G.spawnIn = Math.max(1.18, 1.72 - G.score * 0.015);
+      }
+
+      const bx = birdX();
+      const hr = BR - 2;
+      for (const p of G.pipes) {
+        p.x -= G.speed * dt;
+        if (!p.scored && p.x + p.w < bx - BR) {
+          p.scored = true;
+          G.score++;
+        }
+        const inX = bx + hr > p.x && bx - hr < p.x + p.w;
+        if (inX && (G.y - hr < p.top || G.y + hr > p.top + p.gap)) {
+          die();
+        }
+      }
+      G.pipes = G.pipes.filter((p) => p.x + p.w > -40);
+
+      if (G.y + hr > h - 18 || G.y - hr < 0) die();
+    }
+
+    function draw() {
       ctx.clearRect(0, 0, w, h);
       const ink = inkRGB();
-      for (const p of parts) {
-        if (mouse.down) {
-          const dx = mouse.x - p.x, dy = mouse.y - p.y;
-          const d2 = dx * dx + dy * dy;
-          const d = Math.sqrt(d2) || 1;
-          const f = Math.min(1200 / d2, 0.5) * P.force * (P.repel ? -1 : 1);
-          p.vx += (dx / d) * f * 8;
-          p.vy += (dy / d) * f * 8;
-        }
-        p.vx *= 0.985;
-        p.vy *= 0.985;
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0) { p.x = 0; p.vx *= -0.85; }
-        if (p.x > w) { p.x = w; p.vx *= -0.85; }
-        if (p.y < 0) { p.y = 0; p.vy *= -0.85; }
-        if (p.y > h) { p.y = h; p.vy *= -0.85; }
+      const bx = birdX();
+      const by = G.state === 'ready' ? h * 0.46 + Math.sin(bobT * 3.5) * 9 : G.y;
 
-        const sp = Math.min(Math.hypot(p.vx, p.vy) / 6, 1);
-        ctx.strokeStyle = 'rgba(' + ink + ',' + (0.15 + sp * 0.4).toFixed(2) + ')';
+      // subtle ground line
+      ctx.strokeStyle = 'rgba(' + ink + ',0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, h - 18);
+      ctx.lineTo(w, h - 18);
+      ctx.stroke();
+
+      // pipes (clean outlined ink columns with caps)
+      for (const p of G.pipes) {
+        const botY = p.top + p.gap;
+        const botH = Math.max(0, h - 18 - botY);
+        ctx.fillStyle = 'rgba(' + ink + ',0.06)';
+        ctx.strokeStyle = 'rgba(' + ink + ',0.85)';
+        ctx.lineWidth = 1.6;
+        // top column
+        ctx.fillRect(p.x, -2, p.w, p.top + 2);
+        ctx.strokeRect(p.x, -2, p.w, p.top + 2);
+        ctx.fillStyle = 'rgba(' + ink + ',0.9)';
+        ctx.fillRect(p.x - 4, p.top - 10, p.w + 8, 10);
+        // bottom column
+        ctx.fillStyle = 'rgba(' + ink + ',0.06)';
+        ctx.fillRect(p.x, botY, p.w, botH);
+        ctx.strokeRect(p.x, botY, p.w, botH);
+        ctx.fillStyle = 'rgba(' + ink + ',0.9)';
+        ctx.fillRect(p.x - 4, botY, p.w + 8, 10);
+      }
+
+      // trailing dots
+      for (const pt of G.trail) {
+        const a = Math.max(0, pt.life / 0.35) * 0.45;
+        ctx.fillStyle = 'rgba(' + ink + ',' + a.toFixed(2) + ')';
         ctx.beginPath();
-        ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.vx * 3, p.y - p.vy * 3);
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(' + ink + ',' + (0.35 + sp * 0.5).toFixed(2) + ')';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.arc(pt.x, pt.y, 1.8 + (pt.life / 0.35) * 1.6, 0, Math.PI * 2);
         ctx.fill();
       }
-      stage.querySelector('#pStat').textContent = fps + ' fps · ' + parts.length + ' particles';
+
+      // bird (paper arrow glyph tilting with velocity)
+      const angle = G.state === 'ready' ? Math.sin(bobT * 3.5) * 0.12 : Math.max(-0.55, Math.min(0.85, G.vy / 480));
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(angle);
+      ctx.fillStyle = 'rgba(' + ink + ',1)';
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.lineTo(-11, -9);
+      ctx.lineTo(-6, 0);
+      ctx.lineTo(-11, 9);
+      ctx.closePath();
+      ctx.fill();
+      // tiny eye dot carved in background color
+      ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg') || '#fff';
+      ctx.beginPath();
+      ctx.arc(4, -2, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // score HUD
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px Manrope, sans-serif';
+      ctx.fillStyle = 'rgba(' + ink + ',0.6)';
+      ctx.fillText(G.score + '  ·  best ' + Math.max(best, G.score), w - 20, 30);
+      ctx.textAlign = 'left';
+
+      if (G.state !== 'play') {
+        ctx.textAlign = 'center';
+        ctx.font = 'italic 500 30px "Playfair Display", serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.95)';
+        ctx.fillText(G.state === 'ready' ? 'tap or press space to fly' : 'score — ' + G.score, w / 2, h / 2 - 12);
+        ctx.font = '700 11px Manrope, sans-serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.55)';
+        ctx.fillText(G.state === 'ready' ? 'thread the ink gates' : 'tap to fly again', w / 2, h / 2 + 16);
+        ctx.textAlign = 'left';
+      }
+
+      stage.querySelector('#fbStat').textContent = 'score ' + G.score + ' · best ' + best;
+    }
+
+    function loop(now) {
+      const dt = Math.min((now - last) / 1000 || 0, 0.033);
+      last = now;
+      bobT += dt;
+      if (G.state === 'play') step(dt);
+      draw();
       raf = requestAnimationFrame(loop);
     }
     raf = requestAnimationFrame(loop);
 
     return function () {
       cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
-      window.removeEventListener('mouseup', up);
     };
   }
 
   /* ============================================================
-     3. THEME ENGINE — pick a palette, restyle the whole portfolio
-     (persists via localStorage, applied on every page by theme.js)
+     2. INK SNAKE — classic grid snake with queued turns & swipe
      ============================================================ */
-  function mountTheme(stage) {
+  function mountSnake(stage) {
     stage.innerHTML =
       '<div class="pg-app">' +
-      '  <div class="pg-view th-view"><div class="th-grid" id="thGrid"></div></div>' +
+      '  <div class="pg-view"><canvas></canvas></div>' +
       '  <div class="pg-rail">' +
-      '    <h4>Theme Engine</h4>' +
-      '    <p class="pg-note">Pick a palette and the <strong>entire portfolio</strong> re-inks itself — every page, transition, canvas and illustration. Your choice is remembered on your next visit.</p>' +
-      '    <div class="pg-btn-row"><button class="pg-btn" id="thReset">Reset to Paper</button></div>' +
-      '    <div class="pg-stat" id="thCur">—</div>' +
+      '    <h4>Ink Snake</h4>' +
+      '    <p class="pg-note"><strong>Arrow keys</strong>, <strong>WASD</strong> or <strong>swipe</strong> to steer. Collect the diamonds without hitting the walls or yourself.</p>' +
+      '    <div class="pg-btn-row"><button class="pg-btn" id="snStart">Start</button></div>' +
+      '    <div class="pg-stat" id="snStat">—</div>' +
       '  </div>' +
       '</div>';
 
-    const grid = stage.querySelector('#thGrid');
-    const cur = stage.querySelector('#thCur');
-    const T = window.__theme;
-    if (!T) {
-      grid.innerHTML = '<p class="pg-note">Theme system failed to load.</p>';
-      return function () {};
+    const canvas = stage.querySelector('canvas');
+    let { w, h, ctx } = fitCanvas(canvas);
+    let raf = 0, last = 0, acc = 0, pulseT = 0;
+    let best = 0;
+    try { best = parseInt(localStorage.getItem('sohin-snake-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
+
+    let cols = 20, rows = 16, cell = 22, ox = 0, oy = 0;
+    function layout() {
+      const pad = 28;
+      cell = Math.max(15, Math.min(26, Math.floor(Math.min((w - pad * 2) / 18, (h - pad * 2) / 14))));
+      cols = Math.max(12, Math.floor((w - pad * 2) / cell));
+      rows = Math.max(10, Math.floor((h - pad * 2) / cell));
+      ox = Math.floor((w - cols * cell) / 2);
+      oy = Math.floor((h - rows * cell) / 2);
     }
 
-    function render() {
-      grid.innerHTML = '';
-      Object.keys(T.THEMES).forEach((key) => {
-        const t = T.THEMES[key];
-        const card = el(
-          '<button class="th-card' + (T.current() === key ? ' active' : '') + '">' +
-          '  <span class="th-dots"><span class="th-dot"></span><span class="th-dot"></span></span>' +
-          '  <span><span class="th-name"></span><span class="th-pair"></span></span>' +
-          '</button>'
-        );
-        card.style.background = t.bg;
-        card.style.color = t.ink;
-        card.style.borderColor = t.ink;
-        const dots = card.querySelectorAll('.th-dot');
-        dots[0].style.background = t.ink;
-        dots[1].style.background = t.bg;
-        dots[1].style.borderColor = t.ink;
-        card.querySelector('.th-name').textContent = t.label;
-        card.querySelector('.th-pair').textContent = t.bg + ' / ' + t.ink;
-        card.addEventListener('click', () => { T.apply(key); render(); });
-        grid.appendChild(card);
-      });
-      cur.textContent = 'current: ' + T.THEMES[T.current()].label.toLowerCase();
+    const G = {
+      state: 'ready', // ready | play | over
+      body: [],
+      dir: { x: 1, y: 0 },
+      queue: [],
+      food: { x: 0, y: 0 },
+      score: 0,
+    };
+
+    function placeFood() {
+      let fx = 0, fy = 0, guard = 0;
+      do {
+        fx = Math.floor(Math.random() * cols);
+        fy = Math.floor(Math.random() * rows);
+        guard++;
+      } while (guard < 500 && G.body.some((s) => s.x === fx && s.y === fy));
+      G.food = { x: fx, y: fy };
     }
 
-    stage.querySelector('#thReset').addEventListener('click', () => { T.apply('paper'); render(); });
-    render();
-    return function () {};
-  }
-
-  /* ============================================================
-     4. CMDK — fuzzy command palette that runs the site
-     ============================================================ */
-  function fuzzy(q, s) {
-    q = q.toLowerCase(); s = s.toLowerCase();
-    let qi = 0, score = 0, streak = 0;
-    for (let i = 0; i < s.length && qi < q.length; i++) {
-      if (s[i] === q[qi]) {
-        qi++;
-        streak++;
-        score += 2 + streak + (i === 0 || s[i - 1] === ' ' ? 4 : 0);
-      } else streak = 0;
+    function reset() {
+      layout();
+      const cx = Math.floor(cols / 2), cy = Math.floor(rows / 2);
+      G.body = [{ x: cx, y: cy }, { x: cx - 1, y: cy }, { x: cx - 2, y: cy }];
+      G.dir = { x: 1, y: 0 };
+      G.queue = [];
+      G.score = 0;
+      acc = 0;
+      placeFood();
     }
-    return qi === q.length ? score : -1;
-  }
 
-  function mountCmdk(stage) {
-    stage.innerHTML =
-      '<div class="ck-hero">' +
-      '  <div class="ck-big">A command palette for this site.</div>' +
-      '  <p class="pg-note">Press <span class="ck-kbd">⌘</span><span class="ck-kbd">K</span> (or Ctrl+K) anywhere on the Playground — or click below.</p>' +
-      '  <button class="pg-btn" id="ckOpen">Open Palette</button>' +
-      '</div>' +
-      '<div class="ck-backdrop" id="ckBack" hidden>' +
-      '  <div class="ck-panel">' +
-      '    <input class="ck-input" id="ckInput" placeholder="Type a command…" autocomplete="off">' +
-      '    <div class="ck-list" id="ckList"></div>' +
-      '    <div class="ck-foot">↑↓ navigate · ↵ run · esc close</div>' +
-      '  </div>' +
-      '</div>';
-
-    const back = stage.querySelector('#ckBack');
-    const input = stage.querySelector('#ckInput');
-    const list = stage.querySelector('#ckList');
-    let sel = 0, results = [];
-
-    const commands = [
-      /* Works, About and Contact are sections of the dashboard
-         now, so these are deep links into it rather than four
-         separate documents. */
-      { ic: 'H', label: 'Go to Home', hint: 'nav', run: () => { location.href = 'index.html'; } },
-      { ic: 'P', label: 'Go to Projects', hint: 'nav', run: () => { location.href = 'projects.html'; } },
-      { ic: 'A', label: 'Go to About', hint: 'nav', run: () => { location.href = 'index.html#about'; } },
-      { ic: 'C', label: 'Go to Contact', hint: 'nav', run: () => { location.href = 'index.html#contact'; } },
-      { ic: '∿', label: 'Open Wave Shader', hint: 'app', run: () => openApp('waves') },
-      { ic: '∴', label: 'Open Particle Field', hint: 'app', run: () => openApp('particles') },
-      { ic: '◐', label: 'Open Theme Engine', hint: 'app', run: () => openApp('theme') },
-      { ic: '▞', label: 'Open ASCII Cam', hint: 'app', run: () => openApp('ascii') },
-      { ic: '◉', label: 'Play Ink Runner', hint: 'game', run: () => openApp('runner') },
-      { ic: '⧉', label: 'Play Pairs', hint: 'game', run: () => openApp('pairs') },
-      { ic: '◑', label: 'Toggle Ink Mode', hint: 'fun', run: () => { modal.classList.toggle('ink'); close(); } },
-      {
-        ic: '@', label: 'Copy Email Address', hint: 'copy',
-        run: () => {
-          if (navigator.clipboard) navigator.clipboard.writeText('sohinsanthosh555@gmail.com');
-          close();
-        },
-      },
-    ];
-
-    function open() {
-      back.hidden = false;
-      input.value = '';
-      sel = 0;
-      render();
-      setTimeout(() => input.focus(), 30);
+    function start() {
+      reset();
+      G.state = 'play';
+      stage.querySelector('#snStart').textContent = 'Restart';
     }
-    function close() { back.hidden = true; }
 
-    function render() {
-      const q = input.value.trim();
-      results = !q
-        ? commands.slice()
-        : commands
-            .map((c) => ({ c: c, s: fuzzy(q, c.label) }))
-            .filter((r) => r.s >= 0)
-            .sort((a, b) => b.s - a.s)
-            .map((r) => r.c);
-      sel = Math.min(sel, Math.max(0, results.length - 1));
-      list.innerHTML = '';
-      if (!results.length) {
-        list.appendChild(el('<div class="ck-empty">No matching commands.</div>'));
+    function queueDir(nx, ny) {
+      if (G.state === 'ready' || G.state === 'over') {
+        start();
+      }
+      const ref = G.queue.length ? G.queue[G.queue.length - 1] : G.dir;
+      if (nx === -ref.x && ny === -ref.y) return;
+      if (nx === ref.x && ny === ref.y) return;
+      if (G.queue.length < 3) G.queue.push({ x: nx, y: ny });
+    }
+
+    stage.querySelector('#snStart').addEventListener('click', start);
+
+    function onKey(e) {
+      const map = {
+        ArrowUp: [0, -1], KeyW: [0, -1],
+        ArrowDown: [0, 1], KeyS: [0, 1],
+        ArrowLeft: [-1, 0], KeyA: [-1, 0],
+        ArrowRight: [1, 0], KeyD: [1, 0],
+      };
+      if (e.code === 'Space' && G.state !== 'play') { e.preventDefault(); start(); return; }
+      const d = map[e.code];
+      if (!d) return;
+      e.preventDefault();
+      queueDir(d[0], d[1]);
+    }
+    document.addEventListener('keydown', onKey);
+
+    let touchStart = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      if (G.state !== 'play') { start(); return; }
+      touchStart = { x: e.clientX, y: e.clientY };
+    });
+    canvas.addEventListener('pointerup', (e) => {
+      if (!touchStart) return;
+      const dx = e.clientX - touchStart.x;
+      const dy = e.clientY - touchStart.y;
+      touchStart = null;
+      if (Math.hypot(dx, dy) < 18) return;
+      if (Math.abs(dx) > Math.abs(dy)) queueDir(dx > 0 ? 1 : -1, 0);
+      else queueDir(0, dy > 0 ? 1 : -1);
+    });
+
+    function onResize() {
+      const f = fitCanvas(canvas);
+      w = f.w; h = f.h; ctx = f.ctx;
+      if (G.state !== 'play') reset();
+      else layout();
+    }
+    window.addEventListener('resize', onResize);
+
+    function tick() {
+      if (G.queue.length) G.dir = G.queue.shift();
+      const head = G.body[0];
+      const next = { x: head.x + G.dir.x, y: head.y + G.dir.y };
+      const hitWall = next.x < 0 || next.y < 0 || next.x >= cols || next.y >= rows;
+      const hitSelf = G.body.some((s) => s.x === next.x && s.y === next.y);
+      if (hitWall || hitSelf) {
+        G.state = 'over';
+        if (G.score > best) {
+          best = G.score;
+          try { localStorage.setItem('sohin-snake-best', String(best)); } catch (e) { /* private mode */ }
+        }
         return;
       }
-      results.forEach((c, i) => {
-        const item = el(
-          '<div class="ck-item' + (i === sel ? ' sel' : '') + '"><span class="ck-ic"></span><span></span><span class="ck-hint"></span></div>'
-        );
-        item.children[0].textContent = c.ic;
-        item.children[1].textContent = c.label;
-        item.children[2].textContent = c.hint;
-        item.addEventListener('click', () => c.run());
-        item.addEventListener('mousemove', () => { if (sel !== i) { sel = i; render(); } });
-        list.appendChild(item);
+      G.body.unshift(next);
+      if (next.x === G.food.x && next.y === G.food.y) {
+        G.score++;
+        placeFood();
+      } else {
+        G.body.pop();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      const ink = inkRGB();
+
+      // board border & subtle dot grid
+      ctx.strokeStyle = 'rgba(' + ink + ',0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(ox, oy, cols * cell, rows * cell);
+
+      ctx.fillStyle = 'rgba(' + ink + ',0.11)';
+      for (let gx = 0; gx < cols; gx++) {
+        for (let gy = 0; gy < rows; gy++) {
+          ctx.fillRect(ox + gx * cell + cell / 2 - 0.8, oy + gy * cell + cell / 2 - 0.8, 1.6, 1.6);
+        }
+      }
+
+      // food (pulsing diamond)
+      const fx = ox + G.food.x * cell + cell / 2;
+      const fy = oy + G.food.y * cell + cell / 2;
+      const fr = cell * (0.28 + Math.sin(pulseT * 5) * 0.05);
+      ctx.save();
+      ctx.translate(fx, fy);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = 'rgba(' + ink + ',0.95)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-fr, -fr, fr * 2, fr * 2);
+      ctx.restore();
+
+      // snake body
+      G.body.forEach((s, i) => {
+        const inset = i === 0 ? 1.5 : 2 + Math.min(2.5, (i / G.body.length) * 2.5);
+        const a = Math.max(0.42, 1 - (i / Math.max(1, G.body.length)) * 0.55);
+        ctx.fillStyle = 'rgba(' + ink + ',' + a.toFixed(2) + ')';
+        ctx.fillRect(ox + s.x * cell + inset, oy + s.y * cell + inset, cell - inset * 2, cell - inset * 2);
       });
+
+      // score HUD
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px Manrope, sans-serif';
+      ctx.fillStyle = 'rgba(' + ink + ',0.6)';
+      ctx.fillText(G.score + '  ·  best ' + Math.max(best, G.score), w - 20, 26);
+      ctx.textAlign = 'left';
+
+      if (G.state !== 'play') {
+        ctx.textAlign = 'center';
+        ctx.font = 'italic 500 30px "Playfair Display", serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.95)';
+        ctx.fillText(G.state === 'ready' ? 'press an arrow or tap to start' : 'score — ' + G.score, w / 2, h / 2 - 10);
+        ctx.font = '700 11px Manrope, sans-serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.55)';
+        ctx.fillText(G.state === 'ready' ? 'eat diamonds, grow longer' : 'tap or press space to play again', w / 2, h / 2 + 18);
+        ctx.textAlign = 'left';
+      }
+
+      stage.querySelector('#snStat').textContent = 'score ' + G.score + ' · best ' + best + ' · length ' + G.body.length;
     }
 
-    input.addEventListener('input', () => { sel = 0; render(); });
-    function onKey(e) {
-      if (back.hidden) return;
-      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(sel + 1, results.length - 1); render(); }
-      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(sel - 1, 0); render(); }
-      else if (e.key === 'Enter') { e.preventDefault(); if (results[sel]) results[sel].run(); }
-      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    reset();
+    function loop(now) {
+      const dt = Math.min((now - last) / 1000 || 0, 0.05);
+      last = now;
+      pulseT += dt;
+      if (G.state === 'play') {
+        const interval = 1 / Math.min(16, 8.5 + G.score * 0.35);
+        acc += dt;
+        while (acc >= interval && G.state === 'play') {
+          acc -= interval;
+          tick();
+        }
+      }
+      draw();
+      raf = requestAnimationFrame(loop);
     }
-    stage.addEventListener('keydown', onKey);
-    back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
-    stage.querySelector('#ckOpen').addEventListener('click', open);
+    raf = requestAnimationFrame(loop);
 
-    open();
-    stage.__openPalette = open;
-    return function () { stage.__openPalette = null; };
+    return function () {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
   }
 
   /* ============================================================
-     5. ASCII CAM — webcam → text art, plasma fallback
+     3. BRICK BREAKER — breakout in ink
      ============================================================ */
-  function mountAscii(stage) {
+  function mountBreaker(stage) {
     stage.innerHTML =
       '<div class="pg-app">' +
-      '  <div class="pg-view ascii-view"><pre id="axOut"></pre></div>' +
+      '  <div class="pg-view"><canvas></canvas></div>' +
       '  <div class="pg-rail">' +
-      '    <h4>ASCII Cam</h4>' +
-      '    <div class="pg-ctl"><label>Camera</label><button class="pg-btn" id="axCam" style="width:100%">Connecting…</button></div>' +
-      '    <div class="pg-ctl"><label>Display Mode</label><select class="pg-select" id="axMode">' +
-      '      <option value="ink">Ink (theme)</option>' +
-      '      <option value="matrix">Matrix</option>' +
-      '      <option value="amber">Amber Terminal</option>' +
-      '      <option value="ghost">Ghost</option>' +
-      '    </select></div>' +
-      '    <div class="pg-ctl"><label>Character Set</label><select class="pg-select" id="axSet">' +
-      '      <option value="@%#*+=-:. ">Standard</option>' +
-      '      <option value="█▓▒░ ">Blocks</option>' +
-      '      <option value="#&amp;+~-. ">Minimal</option>' +
-      '    </select></div>' +
-      '    <div class="pg-ctl"><label>Resolution <span id="axRv">80</span></label><input id="axRes" type="range" min="40" max="140" step="4" value="80"></div>' +
-      '    <label class="pg-check"><input type="checkbox" id="axInv"> Invert</label>' +
-      '    <p class="pg-note" id="axStatus">Requesting camera…</p>' +
+      '    <h4>Brick Breaker</h4>' +
+      '    <p class="pg-note">Move with <strong>mouse</strong>, <strong>touch</strong> or <strong>←/→</strong>. Clear every row to level up. Top rows take two hits.</p>' +
+      '    <div class="pg-btn-row"><button class="pg-btn" id="brStart">Start</button></div>' +
+      '    <div class="pg-stat" id="brStat">—</div>' +
       '  </div>' +
       '</div>';
 
-    const out = stage.querySelector('#axOut');
-    const view = stage.querySelector('.ascii-view');
+    const canvas = stage.querySelector('canvas');
+    let { w, h, ctx } = fitCanvas(canvas);
+    let raf = 0, last = 0;
+    let best = 0;
+    try { best = parseInt(localStorage.getItem('sohin-breaker-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
+
+    const keys = { left: false, right: false };
+    const G = {
+      state: 'ready', // ready | play | over
+      score: 0,
+      lives: 3,
+      level: 1,
+      paddleW: 104,
+      paddleX: w / 2 - 52,
+      ball: { x: w / 2, y: h - 62, vx: 0, vy: 0, r: 6 },
+      bricks: [],
+      sparks: [],
+    };
+
+    function paddleY() { return h - 38; }
+
+    function buildBricks() {
+      G.bricks = [];
+      const cols = Math.max(6, Math.min(10, Math.floor((w - 80) / 76)));
+      const rows = 5;
+      const gap = 8;
+      const padX = Math.max(36, Math.floor(w * 0.08));
+      const bw = (w - padX * 2 - gap * (cols - 1)) / cols;
+      const bh = 22;
+      const topY = 58;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          G.bricks.push({
+            x: padX + c * (bw + gap),
+            y: topY + r * (bh + gap),
+            w: bw,
+            h: bh,
+            hp: r === 0 ? 2 : 1,
+            maxHp: r === 0 ? 2 : 1,
+          });
+        }
+      }
+    }
+
+    function parkBall() {
+      G.ball.x = G.paddleX + G.paddleW / 2;
+      G.ball.y = paddleY() - G.ball.r - 2;
+      G.ball.vx = 0;
+      G.ball.vy = 0;
+    }
+
+    function launchBall() {
+      const speed = Math.min(540, 340 + (G.level - 1) * 38);
+      const angle = (Math.random() - 0.5) * 0.9;
+      G.ball.vx = Math.sin(angle) * speed;
+      G.ball.vy = -Math.cos(angle) * speed;
+    }
+
+    function start() {
+      G.score = 0;
+      G.lives = 3;
+      G.level = 1;
+      G.sparks = [];
+      G.paddleX = w / 2 - G.paddleW / 2;
+      buildBricks();
+      parkBall();
+      launchBall();
+      G.state = 'play';
+      stage.querySelector('#brStart').textContent = 'Restart';
+    }
+
+    function emit(x, y) {
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 50 + Math.random() * 110;
+        G.sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.3 });
+      }
+    }
+
+    function movePaddleTo(clientX) {
+      const r = canvas.getBoundingClientRect();
+      const px = clientX - r.left - G.paddleW / 2;
+      G.paddleX = Math.max(8, Math.min(w - G.paddleW - 8, px));
+    }
+
+    stage.querySelector('#brStart').addEventListener('click', start);
+    canvas.addEventListener('pointermove', (e) => { movePaddleTo(e.clientX); });
+    canvas.addEventListener('pointerdown', (e) => {
+      movePaddleTo(e.clientX);
+      if (G.state !== 'play') start();
+    });
+    function onKeyDown(e) {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); keys.left = true; }
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); keys.right = true; }
+      if (e.code === 'Space' && G.state !== 'play') { e.preventDefault(); start(); }
+    }
+    function onKeyUp(e) {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+    }
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('keyup', onKeyUp);
+    function onResize() {
+      const f = fitCanvas(canvas);
+      w = f.w; h = f.h; ctx = f.ctx;
+      G.paddleX = Math.max(8, Math.min(w - G.paddleW - 8, G.paddleX));
+      if (G.state !== 'play') { buildBricks(); parkBall(); }
+    }
+    window.addEventListener('resize', onResize);
+
+    function step(dt) {
+      const pSpeed = 520;
+      if (keys.left) G.paddleX = Math.max(8, G.paddleX - pSpeed * dt);
+      if (keys.right) G.paddleX = Math.min(w - G.paddleW - 8, G.paddleX + pSpeed * dt);
+
+      const b = G.ball;
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+
+      if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); }
+      if (b.x + b.r > w) { b.x = w - b.r; b.vx = -Math.abs(b.vx); }
+      if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); }
+
+      // paddle collision
+      const py = paddleY();
+      if (b.vy > 0 && b.y + b.r >= py && b.y - b.r <= py + 10 && b.x >= G.paddleX - 4 && b.x <= G.paddleX + G.paddleW + 4) {
+        const hit = (b.x - (G.paddleX + G.paddleW / 2)) / (G.paddleW / 2);
+        const speed = Math.min(580, Math.hypot(b.vx, b.vy) * 1.015);
+        const angle = hit * 1.08;
+        b.vx = Math.sin(angle) * speed;
+        b.vy = -Math.cos(angle) * speed;
+        b.y = py - b.r;
+      }
+
+      // brick collisions
+      for (const br of G.bricks) {
+        if (br.hp <= 0) continue;
+        const cx = Math.max(br.x, Math.min(b.x, br.x + br.w));
+        const cy = Math.max(br.y, Math.min(b.y, br.y + br.h));
+        const dx = b.x - cx, dy = b.y - cy;
+        if (dx * dx + dy * dy <= b.r * b.r) {
+          if (Math.abs(dx) > Math.abs(dy)) b.vx = -b.vx;
+          else b.vy = -b.vy;
+          br.hp--;
+          G.score += br.hp === 0 ? 10 : 5;
+          emit(cx, cy);
+          break;
+        }
+      }
+      G.bricks = G.bricks.filter((br) => br.hp > 0);
+
+      if (!G.bricks.length) {
+        G.level++;
+        buildBricks();
+        parkBall();
+        launchBall();
+      }
+
+      if (b.y - b.r > h) {
+        G.lives--;
+        if (G.lives <= 0) {
+          G.state = 'over';
+          if (G.score > best) {
+            best = G.score;
+            try { localStorage.setItem('sohin-breaker-best', String(best)); } catch (e) { /* private mode */ }
+          }
+        } else {
+          parkBall();
+          launchBall();
+        }
+      }
+
+      for (const s of G.sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; }
+      G.sparks = G.sparks.filter((s) => s.life > 0);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      const ink = inkRGB();
+
+      for (const br of G.bricks) {
+        if (br.hp === 2) {
+          ctx.fillStyle = 'rgba(' + ink + ',0.92)';
+          ctx.fillRect(br.x, br.y, br.w, br.h);
+        } else {
+          ctx.fillStyle = 'rgba(' + ink + ',0.08)';
+          ctx.fillRect(br.x, br.y, br.w, br.h);
+          ctx.strokeStyle = 'rgba(' + ink + ',0.85)';
+          ctx.lineWidth = 1.4;
+          ctx.strokeRect(br.x, br.y, br.w, br.h);
+        }
+      }
+
+      for (const s of G.sparks) {
+        const a = Math.max(0, s.life / 0.3);
+        ctx.fillStyle = 'rgba(' + ink + ',' + a.toFixed(2) + ')';
+        ctx.fillRect(s.x - 1.5, s.y - 1.5, 3, 3);
+      }
+
+      // paddle
+      ctx.fillStyle = 'rgba(' + ink + ',1)';
+      ctx.fillRect(G.paddleX, paddleY(), G.paddleW, 9);
+
+      // ball
+      ctx.beginPath();
+      ctx.arc(G.ball.x, G.ball.y, G.ball.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(' + ink + ',1)';
+      ctx.fill();
+
+      // HUD
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px Manrope, sans-serif';
+      ctx.fillStyle = 'rgba(' + ink + ',0.6)';
+      ctx.fillText('lvl ' + G.level + '  ·  ' + '●'.repeat(Math.max(0, G.lives)) + '  ·  ' + G.score, w - 20, 28);
+      ctx.textAlign = 'left';
+
+      if (G.state !== 'play') {
+        ctx.textAlign = 'center';
+        ctx.font = 'italic 500 30px "Playfair Display", serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.95)';
+        ctx.fillText(G.state === 'ready' ? 'tap or press space to play' : 'score — ' + G.score, w / 2, h / 2 + 28);
+        ctx.font = '700 11px Manrope, sans-serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.55)';
+        ctx.fillText(G.state === 'ready' ? 'break all the ink blocks' : 'tap to play again', w / 2, h / 2 + 56);
+        ctx.textAlign = 'left';
+      }
+
+      stage.querySelector('#brStat').textContent = 'score ' + G.score + ' · best ' + best + ' · level ' + G.level;
+    }
+
+    buildBricks();
+    parkBall();
+    function loop(now) {
+      const dt = Math.min((now - last) / 1000 || 0, 0.033);
+      last = now;
+      if (G.state === 'play') step(dt);
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+
+    return function () {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('resize', onResize);
+    };
+  }
+
+  /* ============================================================
+     4. STACK — one-tap tower slicing game
+     ============================================================ */
+  function mountStack(stage) {
+    stage.innerHTML =
+      '<div class="pg-app">' +
+      '  <div class="pg-view"><canvas></canvas></div>' +
+      '  <div class="pg-rail">' +
+      '    <h4>Stack</h4>' +
+      '    <p class="pg-note"><strong>Space</strong> or <strong>tap</strong> to drop each block. Overhangs slice off — land cleanly to keep your full width.</p>' +
+      '    <div class="pg-btn-row"><button class="pg-btn" id="stStart">Start</button></div>' +
+      '    <div class="pg-stat" id="stStat">—</div>' +
+      '  </div>' +
+      '</div>';
+
+    const canvas = stage.querySelector('canvas');
+    let { w, h, ctx } = fitCanvas(canvas);
+    let raf = 0, last = 0;
+    let best = 0;
+    try { best = parseInt(localStorage.getItem('sohin-stack-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
+
+    const BH = 24;
+    const G = {
+      state: 'ready', // ready | play | over
+      blocks: [],
+      active: null,
+      debris: [],
+      pulses: [],
+      dir: 1,
+      score: 0,
+      camY: 0,
+      targetCamY: 0,
+    };
+
+    function baseY() { return h - 76; }
+
+    function spawnActive() {
+      const top = G.blocks[G.blocks.length - 1];
+      const swing = Math.min(w * 0.42, top.w + 130);
+      G.dir = G.score % 2 === 0 ? 1 : -1;
+      G.active = {
+        offset: -G.dir * swing,
+        w: top.w,
+        swing: swing,
+        speed: Math.min(460, 195 + G.score * 9),
+      };
+    }
+
+    function activeX(a) { return w / 2 + a.offset - a.w / 2; }
+    function blockX(b) { return w / 2 + b.dx - b.w / 2; }
+
+    function reset() {
+      const bw = Math.min(240, Math.max(150, w * 0.42));
+      G.blocks = [{ dx: 0, w: bw }];
+      G.debris = [];
+      G.pulses = [];
+      G.score = 0;
+      G.camY = 0;
+      G.targetCamY = 0;
+      spawnActive();
+    }
+
+    function start() {
+      reset();
+      G.state = 'play';
+      stage.querySelector('#stStart').textContent = 'Restart';
+    }
+
+    function drop() {
+      if (G.state === 'ready' || G.state === 'over') { start(); return; }
+      const level = G.blocks.length;
+      const top = G.blocks[level - 1];
+      const cur = G.active;
+      const curLeft = activeX(cur);
+      const topLeft = blockX(top);
+      const delta = curLeft - topLeft;
+
+      if (Math.abs(delta) <= 5) {
+        // exact snap ("perfect")
+        G.blocks.push({ dx: top.dx, w: top.w });
+        G.pulses.push({ dx: top.dx, level: level, w: top.w, life: 0.45 });
+      } else {
+        const left = Math.max(curLeft, topLeft);
+        const right = Math.min(curLeft + cur.w, topLeft + top.w);
+        const overlap = right - left;
+        if (overlap <= 0) {
+          G.debris.push({ dx: curLeft + cur.w / 2 - w / 2, level: level, w: cur.w, dy: 0, vy: 0, vx: delta > 0 ? 40 : -40 });
+          G.active = null;
+          G.state = 'over';
+          if (G.score > best) {
+            best = G.score;
+            try { localStorage.setItem('sohin-stack-best', String(best)); } catch (e) { /* private mode */ }
+          }
+          return;
+        }
+        G.blocks.push({ dx: left + overlap / 2 - w / 2, w: overlap });
+        const cutW = cur.w - overlap;
+        const cutLeft = delta < 0 ? curLeft : right;
+        G.debris.push({ dx: cutLeft + cutW / 2 - w / 2, level: level, w: cutW, dy: 0, vy: 0, vx: delta < 0 ? -55 : 55 });
+      }
+
+      G.score++;
+      const headRoom = h * 0.42;
+      if (baseY() - level * BH + G.targetCamY < headRoom) {
+        G.targetCamY += BH;
+      }
+      spawnActive();
+    }
+
+    stage.querySelector('#stStart').addEventListener('click', start);
+    canvas.addEventListener('pointerdown', drop);
+    function onKey(e) {
+      if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
+        e.preventDefault();
+        drop();
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    function onResize() {
+      const f = fitCanvas(canvas);
+      w = f.w; h = f.h; ctx = f.ctx;
+      if (G.state === 'ready') reset();
+    }
+    window.addEventListener('resize', onResize);
+
+    function stepDebris(dt) {
+      for (const d of G.debris) { d.vy += 1200 * dt; d.dy += d.vy * dt; d.dx += d.vx * dt; }
+      G.debris = G.debris.filter((d) => baseY() - d.level * BH + d.dy + G.camY < h + 100);
+    }
+
+    function step(dt) {
+      if (G.active) {
+        G.active.offset += G.dir * G.active.speed * dt;
+        if (G.active.offset <= -G.active.swing) { G.active.offset = -G.active.swing; G.dir = 1; }
+        if (G.active.offset >= G.active.swing) { G.active.offset = G.active.swing; G.dir = -1; }
+      }
+      G.camY += (G.targetCamY - G.camY) * Math.min(1, dt * 8);
+      stepDebris(dt);
+      for (const p of G.pulses) p.life -= dt;
+      G.pulses = G.pulses.filter((p) => p.life > 0);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      const ink = inkRGB();
+      const by = baseY();
+
+      // subtle height ticks on left margin
+      ctx.font = '600 9px Manrope, sans-serif';
+      ctx.fillStyle = 'rgba(' + ink + ',0.25)';
+      ctx.strokeStyle = 'rgba(' + ink + ',0.16)';
+      ctx.lineWidth = 1;
+      const maxTick = Math.max(20, G.score + 8);
+      for (let i = 0; i <= maxTick; i += 5) {
+        const ty = by - i * BH + G.camY + BH / 2;
+        if (ty < 20 || ty > h - 10) continue;
+        ctx.beginPath(); ctx.moveTo(16, ty); ctx.lineTo(28, ty); ctx.stroke();
+        ctx.fillText(String(i), 33, ty + 3);
+      }
+
+      ctx.save();
+      ctx.translate(0, G.camY);
+
+      // base ground line
+      ctx.strokeStyle = 'rgba(' + ink + ',0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(0, by + BH + 1); ctx.lineTo(w, by + BH + 1); ctx.stroke();
+
+      // stacked blocks
+      G.blocks.forEach((b, i) => {
+        const shade = i % 2 === 0 ? 0.9 : 0.1;
+        const bx = blockX(b);
+        const y = by - i * BH;
+        ctx.fillStyle = 'rgba(' + ink + ',' + shade + ')';
+        ctx.fillRect(bx, y, b.w, BH - 1);
+        ctx.strokeStyle = 'rgba(' + ink + ',0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(bx, y, b.w, BH - 1);
+      });
+
+      // perfect snap pulse
+      for (const p of G.pulses) {
+        const prog = 1 - p.life / 0.45;
+        const pad = prog * 18;
+        const px = blockX(p);
+        const py = by - p.level * BH;
+        ctx.strokeStyle = 'rgba(' + ink + ',' + (p.life / 0.45).toFixed(2) + ')';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(px - pad, py - pad * 0.4, p.w + pad * 2, BH - 1 + pad * 0.8);
+      }
+
+      // active sliding block
+      if (G.active) {
+        ctx.fillStyle = 'rgba(' + ink + ',1)';
+        ctx.fillRect(activeX(G.active), by - G.blocks.length * BH, G.active.w, BH - 1);
+      }
+
+      // falling overhangs
+      ctx.fillStyle = 'rgba(' + ink + ',0.35)';
+      for (const d of G.debris) {
+        ctx.fillRect(blockX(d), by - d.level * BH + d.dy, d.w, BH - 1);
+      }
+
+      ctx.restore();
+
+      // HUD
+      ctx.textAlign = 'right';
+      ctx.font = '700 12px Manrope, sans-serif';
+      ctx.fillStyle = 'rgba(' + ink + ',0.6)';
+      ctx.fillText(G.score + '  ·  best ' + Math.max(best, G.score), w - 20, 30);
+      ctx.textAlign = 'left';
+
+      if (G.state !== 'play') {
+        ctx.textAlign = 'center';
+        ctx.font = 'italic 500 30px "Playfair Display", serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.95)';
+        ctx.fillText(G.state === 'ready' ? 'tap or press space to stack' : 'height — ' + G.score, w / 2, h * 0.28);
+        ctx.font = '700 11px Manrope, sans-serif';
+        ctx.fillStyle = 'rgba(' + ink + ',0.55)';
+        ctx.fillText(G.state === 'ready' ? 'drop cleanly to keep width' : 'tap to stack again', w / 2, h * 0.28 + 28);
+        ctx.textAlign = 'left';
+      }
+
+      stage.querySelector('#stStat').textContent = 'height ' + G.score + ' · best ' + best;
+    }
+
+    reset();
+    function loop(now) {
+      const dt = Math.min((now - last) / 1000 || 0, 0.033);
+      last = now;
+      if (G.state === 'play') step(dt);
+      else stepDebris(dt);
+      draw();
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+
+    return function () {
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }
+
+  /* ============================================================
+     5. INK PHOTOBOOTH — Halftone Polaroid & Vintage Passport Sheet
+     ============================================================ */
+  function mountBooth(stage) {
+    const today = new Date();
+    const dateStamp = today.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }).toUpperCase();
+    const defaultCaption = 'Shot in ink';
+
+    stage.innerHTML =
+      '<div class="pg-app">' +
+      '  <div class="pg-view pb-view">' +
+      '    <div class="pb-frame">' +
+      '      <div class="pb-live" id="pbLive">' +
+      '        <canvas id="pbPreview"></canvas>' +
+      '        <div class="pb-corners" aria-hidden="true"></div>' +
+      '        <div class="pb-placeholder" id="pbEmpty" hidden>' +
+      '          <strong>No camera feed</strong>' +
+      '          <span class="pg-note">Allow camera access or upload a photo to print.</span>' +
+      '        </div>' +
+      '        <div class="pb-countdown" id="pbCount" hidden></div>' +
+      '        <div class="pb-flash" id="pbFlash" aria-hidden="true"></div>' +
+      '      </div>' +
+      '      <div class="pb-print" id="pbPrint" hidden>' +
+      '        <canvas id="pbOut"></canvas>' +
+      '      </div>' +
+      '    </div>' +
+      '  </div>' +
+      '  <div class="pg-rail">' +
+      '    <h4>Ink Photobooth</h4>' +
+      '    <div class="pg-ctl"><label>Format</label>' +
+      '      <div class="pb-seg" role="group" aria-label="Print format">' +
+      '        <button type="button" data-format="polaroid" class="is-active">Polaroid</button>' +
+      '        <button type="button" data-format="passport">Passport 2×3</button>' +
+      '      </div>' +
+      '    </div>' +
+      '    <div class="pg-ctl"><label>Look</label><select class="pg-select" id="pbFilter">' +
+      '      <option value="halftone">Halftone Dots</option>' +
+      '      <option value="noir">Noir Grain</option>' +
+      '      <option value="vintage">Soft Vintage</option>' +
+      '    </select></div>' +
+      '    <div class="pg-ctl" id="pbCapWrap"><label>Polaroid Caption</label><input id="pbCaption" type="text" maxlength="42" placeholder="Write a caption…"></div>' +
+      '    <div class="pg-btn-row">' +
+      '      <button class="pg-btn" id="pbSnap">Snap Photo</button>' +
+      '      <button class="pg-btn" id="pbRetake" hidden>Retake</button>' +
+      '      <button class="pg-btn" id="pbDownload" hidden>Download PNG</button>' +
+      '    </div>' +
+      '    <div class="pg-btn-row">' +
+      '      <button class="pg-btn" id="pbCam">Connect Camera</button>' +
+      '      <button class="pg-btn" id="pbUploadBtn">Upload Photo</button>' +
+      '      <input type="file" id="pbFile" accept="image/*" hidden>' +
+      '    </div>' +
+      '    <p class="pg-note" id="pbStatus">Requesting camera…</p>' +
+      '  </div>' +
+      '</div>';
+
+    const liveBox = stage.querySelector('#pbLive');
+    const printBox = stage.querySelector('#pbPrint');
+    const preview = stage.querySelector('#pbPreview');
+    const pctx = preview.getContext('2d');
+    const out = stage.querySelector('#pbOut');
+    const octx = out.getContext('2d');
+    const emptyEl = stage.querySelector('#pbEmpty');
+    const countEl = stage.querySelector('#pbCount');
+    const flashEl = stage.querySelector('#pbFlash');
+    const filterSel = stage.querySelector('#pbFilter');
+    const capWrap = stage.querySelector('#pbCapWrap');
+    const capInput = stage.querySelector('#pbCaption');
+    const snapBtn = stage.querySelector('#pbSnap');
+    const retakeBtn = stage.querySelector('#pbRetake');
+    const downloadBtn = stage.querySelector('#pbDownload');
+    const camBtn = stage.querySelector('#pbCam');
+    const uploadBtn = stage.querySelector('#pbUploadBtn');
+    const fileInput = stage.querySelector('#pbFile');
+    const statusEl = stage.querySelector('#pbStatus');
+    const formatBtns = [...stage.querySelectorAll('.pb-seg button')];
+
+    capInput.value = defaultCaption;
+
     const src = document.createElement('canvas');
     const sctx = src.getContext('2d', { willReadFrequently: true });
+    const captured = document.createElement('canvas');
+    const cctx = captured.getContext('2d', { willReadFrequently: true });
+    const sample = document.createElement('canvas');
+    const sampleCtx = sample.getContext('2d', { willReadFrequently: true });
+
     const video = document.createElement('video');
     video.muted = true;
     video.playsInline = true;
 
-    const P = { chars: '@%#*+=-:. ', cols: 80, invert: false, cam: false, mode: 'ink' };
-    let stream = null, raf = 0, t = 0;
+    let stream = null;
+    let raf = 0;
+    let countTimer = 0;
+    let devTimer = 0;
+    let uploadedImg = null;
+    let camOn = false;
+    let hasPrint = false;
+    let format = 'polaroid';
+    let filter = 'halftone';
+    let counting = false;
 
-    /* Display modes: Ink follows the site theme; the others are
-       self-lit terminal looks that work on any theme. */
-    const MODES = {
-      ink: { bg: '', color: '', op: '1' },
-      matrix: { bg: '#0A0F0A', color: '#61FF7E', op: '1' },
-      amber: { bg: '#150F02', color: '#FFB000', op: '1' },
-      ghost: { bg: '', color: '', op: '0.35' },
-    };
-    function applyMode() {
-      const m = MODES[P.mode];
-      view.style.background = m.bg;
-      out.style.color = m.color;
-      out.style.opacity = m.op;
+    const PAPER = '#f8f6f1';
+    const INK = '#161616';
+    const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function clamp(v) { return Math.max(0, Math.min(255, v)); }
+
+    function drawCover(ctx, source, sw, sh, dx, dy, dw, dh, mirror) {
+      if (!sw || !sh) return;
+      const sAspect = sw / sh;
+      const dAspect = dw / dh;
+      let sx = 0, sy = 0, cw = sw, ch = sh;
+      if (sAspect > dAspect) {
+        cw = sh * dAspect;
+        sx = (sw - cw) / 2;
+      } else {
+        ch = sw / dAspect;
+        sy = (sh - ch) / 2;
+      }
+      ctx.save();
+      if (mirror) {
+        ctx.translate(dx + dw, dy);
+        ctx.scale(-1, 1);
+        ctx.drawImage(source, sx, sy, cw, ch, 0, 0, dw, dh);
+      } else {
+        ctx.drawImage(source, sx, sy, cw, ch, dx, dy, dw, dh);
+      }
+      ctx.restore();
     }
 
-    stage.querySelector('#axMode').addEventListener('change', function () { P.mode = this.value; applyMode(); });
-    stage.querySelector('#axSet').addEventListener('change', function () { P.chars = this.value; });
-    stage.querySelector('#axRes').addEventListener('input', function () {
-      P.cols = parseInt(this.value, 10);
-      stage.querySelector('#axRv').textContent = P.cols;
-    });
-    stage.querySelector('#axInv').addEventListener('change', function () { P.invert = this.checked; });
+    function renderFiltered(ctx, sourceCanvas, dx, dy, dw, dh, mode, stepHint) {
+      if (mode === 'halftone') {
+        const step = Math.max(4, stepHint || Math.round(dw / 68));
+        const cols = Math.ceil(dw / step);
+        const rows = Math.ceil(dh / step);
+        sample.width = cols;
+        sample.height = rows;
+        sampleCtx.drawImage(sourceCanvas, 0, 0, cols, rows);
+        const data = sampleCtx.getImageData(0, 0, cols, rows).data;
 
-    const status = stage.querySelector('#axStatus');
-    const camBtn = stage.querySelector('#axCam');
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(dx, dy, dw, dh);
+        ctx.fillStyle = INK;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const o = (r * cols + c) * 4;
+            let lum = (data[o] * 0.299 + data[o + 1] * 0.587 + data[o + 2] * 0.114) / 255;
+            lum = Math.max(0, Math.min(1, (lum - 0.5) * 1.28 + 0.52));
+            const radius = (1 - lum) * step * 0.58;
+            if (radius < 0.45) continue;
+            ctx.beginPath();
+            ctx.arc(dx + (c + 0.5) * step, dy + (r + 0.5) * step, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        return;
+      }
+
+      const w = Math.max(1, Math.round(dw));
+      const h = Math.max(1, Math.round(dh));
+      sample.width = w;
+      sample.height = h;
+      sampleCtx.drawImage(sourceCanvas, 0, 0, w, h);
+      const imgData = sampleCtx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+
+      if (mode === 'noir') {
+        for (let i = 0; i < d.length; i += 4) {
+          let g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+          g = (g - 128) * 1.32 + 124;
+          const grain = (Math.random() - 0.5) * 26;
+          g = clamp(g + grain);
+          d[i] = d[i + 1] = d[i + 2] = g;
+        }
+      } else {
+        // soft vintage warm tint
+        for (let i = 0; i < d.length; i += 4) {
+          const g = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+          const grain = (Math.random() - 0.5) * 12;
+          d[i] = clamp(d[i] * 0.42 + g * 0.58 + 10 + grain);
+          d[i + 1] = clamp(d[i + 1] * 0.42 + g * 0.58 + 5 + grain);
+          d[i + 2] = clamp(d[i + 2] * 0.42 + g * 0.58 - 6 + grain);
+        }
+      }
+      sampleCtx.putImageData(imgData, 0, 0);
+      ctx.drawImage(sample, dx, dy, dw, dh);
+    }
+
+    function addPaperGrain(ctx, w, h, strength) {
+      ctx.save();
+      ctx.fillStyle = INK;
+      const dots = Math.floor((w * h) / 260);
+      for (let i = 0; i < dots; i++) {
+        ctx.globalAlpha = Math.random() * strength;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 1.2, 1.2);
+      }
+      ctx.restore();
+    }
+
+    function drawCropMarks(ctx, x, y, w, h, len, off) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(22, 22, 22, 0.42)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      // top-left
+      ctx.moveTo(x - off, y); ctx.lineTo(x - off + len, y);
+      ctx.moveTo(x, y - off); ctx.lineTo(x, y - off + len);
+      // top-right
+      ctx.moveTo(x + w + off, y); ctx.lineTo(x + w + off - len, y);
+      ctx.moveTo(x + w, y - off); ctx.lineTo(x + w, y - off + len);
+      // bottom-left
+      ctx.moveTo(x - off, y + h); ctx.lineTo(x - off + len, y + h);
+      ctx.moveTo(x, y + h + off); ctx.lineTo(x, y + h + off - len);
+      // bottom-right
+      ctx.moveTo(x + w + off, y + h); ctx.lineTo(x + w + off - len, y + h);
+      ctx.moveTo(x + w, y + h + off); ctx.lineTo(x + w, y + h + off - len);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function renderPrint() {
+      if (!captured.width || !captured.height) return;
+      if (format === 'polaroid') {
+        const W = 640, H = 780;
+        const pad = 34, imgW = W - pad * 2, imgH = imgW;
+        out.width = W;
+        out.height = H;
+
+        octx.fillStyle = '#fbfaf6';
+        octx.fillRect(0, 0, W, H);
+        octx.strokeStyle = 'rgba(22, 22, 22, 0.14)';
+        octx.lineWidth = 1.5;
+        octx.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
+
+        renderFiltered(octx, captured, pad, pad, imgW, imgH, filter, 8);
+        octx.strokeStyle = 'rgba(22, 22, 22, 0.18)';
+        octx.lineWidth = 1;
+        octx.strokeRect(pad, pad, imgW, imgH);
+
+        const caption = capInput.value.trim();
+        octx.fillStyle = INK;
+        octx.textAlign = 'center';
+        octx.font = 'italic 500 32px "Playfair Display", Georgia, serif';
+        octx.fillText(caption || ' ', W / 2, pad + imgH + 76);
+
+        octx.fillStyle = 'rgba(22, 22, 22, 0.45)';
+        octx.font = '700 12px Manrope, sans-serif';
+        octx.fillText(dateStamp, W / 2, pad + imgH + 114);
+        addPaperGrain(octx, W, H, 0.045);
+      } else {
+        // Vintage 2x3 Passport Sheet
+        const W = 720, H = 990;
+        out.width = W;
+        out.height = H;
+
+        octx.fillStyle = '#f9f7f2';
+        octx.fillRect(0, 0, W, H);
+        octx.strokeStyle = 'rgba(22, 22, 22, 0.16)';
+        octx.lineWidth = 1.5;
+        octx.strokeRect(0.75, 0.75, W - 1.5, H - 1.5);
+
+        const marginX = 56, marginY = 48, gapX = 32, gapY = 28;
+        const cols = 2, rows = 3;
+        const tileW = (W - marginX * 2 - gapX) / cols;
+        const tileH = 264;
+
+        // Pre-render one filtered tile so all 6 match cleanly
+        const tileCanvas = document.createElement('canvas');
+        tileCanvas.width = tileW;
+        tileCanvas.height = tileH;
+        const tctx = tileCanvas.getContext('2d');
+        renderFiltered(tctx, captured, 0, 0, tileW, tileH, filter, filter === 'halftone' ? 5 : undefined);
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const tx = marginX + c * (tileW + gapX);
+            const ty = marginY + r * (tileH + gapY);
+            octx.drawImage(tileCanvas, tx, ty, tileW, tileH);
+            octx.strokeStyle = 'rgba(22, 22, 22, 0.16)';
+            octx.lineWidth = 1;
+            octx.strokeRect(tx, ty, tileW, tileH);
+            drawCropMarks(octx, tx, ty, tileW, tileH, 10, 6);
+          }
+        }
+
+        addPaperGrain(octx, W, H, 0.06);
+        octx.fillStyle = 'rgba(22, 22, 22, 0.48)';
+        octx.textAlign = 'center';
+        octx.font = '700 12px Manrope, sans-serif';
+        octx.fillText('INK PHOTOBOOTH  ·  PASSPORT SHEET 2×3  ·  ' + dateStamp, W / 2, H - 30);
+      }
+    }
+
+    function hasSource() {
+      return (camOn && video.readyState >= 2) || Boolean(uploadedImg);
+    }
+
+    function updateSnapState() {
+      snapBtn.disabled = !hasSource() || counting;
+      emptyEl.hidden = hasSource();
+      capWrap.hidden = format !== 'polaroid';
+    }
+
+    function captureFrame() {
+      const size = 600;
+      captured.width = size;
+      captured.height = size;
+      if (uploadedImg) {
+        drawCover(cctx, uploadedImg, uploadedImg.naturalWidth, uploadedImg.naturalHeight, 0, 0, size, size, false);
+      } else if (camOn && video.readyState >= 2) {
+        drawCover(cctx, video, video.videoWidth, video.videoHeight, 0, 0, size, size, true);
+      }
+    }
+
+    function showPrint(withDevelop) {
+      hasPrint = true;
+      liveBox.hidden = true;
+      printBox.hidden = false;
+      snapBtn.hidden = true;
+      retakeBtn.hidden = false;
+      downloadBtn.hidden = false;
+      renderPrint();
+
+      if (devTimer) clearTimeout(devTimer);
+      if (withDevelop && format === 'polaroid' && !reduceMotion) {
+        printBox.classList.add('is-developing');
+        void printBox.offsetWidth;
+        devTimer = setTimeout(() => printBox.classList.remove('is-developing'), 60);
+      } else {
+        printBox.classList.remove('is-developing');
+      }
+      statusEl.textContent = format === 'polaroid'
+        ? 'Developing Polaroid — edit caption anytime and download PNG.'
+        : 'Printed 2×3 passport sheet — download PNG to keep it.';
+    }
+
+    function triggerSnap() {
+      if (!hasSource() || counting) return;
+      if (uploadedImg && !camOn) {
+        captureFrame();
+        showPrint(true);
+        return;
+      }
+      counting = true;
+      updateSnapState();
+      let n = 3;
+      countEl.hidden = false;
+      countEl.textContent = String(n);
+      countTimer = setInterval(() => {
+        n--;
+        if (n > 0) {
+          countEl.textContent = String(n);
+          return;
+        }
+        clearInterval(countTimer);
+        countTimer = 0;
+        counting = false;
+        countEl.hidden = true;
+        flashEl.classList.remove('is-on');
+        void flashEl.offsetWidth;
+        flashEl.classList.add('is-on');
+        captureFrame();
+        showPrint(true);
+        updateSnapState();
+      }, 650);
+    }
+
+    function retake() {
+      hasPrint = false;
+      printBox.hidden = true;
+      printBox.classList.remove('is-developing');
+      liveBox.hidden = false;
+      snapBtn.hidden = false;
+      retakeBtn.hidden = true;
+      downloadBtn.hidden = true;
+      updateSnapState();
+      statusEl.textContent = camOn
+        ? 'Camera live — pick a format and snap.'
+        : uploadedImg ? 'Photo loaded — pick a format and snap.' : 'Connect camera or upload a photo.';
+    }
+
+    function downloadPng() {
+      if (!hasPrint) return;
+      const link = document.createElement('a');
+      link.download = format === 'polaroid' ? 'ink-polaroid.png' : 'ink-passport-sheet.png';
+      link.href = out.toDataURL('image/png');
+      link.click();
+    }
 
     function enableCam() {
       if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         camBtn.textContent = 'Camera Unavailable';
-        status.textContent = window.isSecureContext
-          ? 'This browser exposes no camera API. Running the plasma source meanwhile.'
-          : 'Browsers only allow camera access over http://localhost or https — double-click "Start Portfolio.command" in the project folder and the camera will work. Plasma source running meanwhile.';
+        statusEl.textContent = window.isSecureContext
+          ? 'No camera API in this browser — use Upload Photo instead.'
+          : 'Camera requires http://localhost or https — use Upload Photo or open via "Start Portfolio.command".';
+        updateSnapState();
         return;
       }
       camBtn.textContent = 'Connecting…';
-      status.textContent = 'Requesting camera…';
-      navigator.mediaDevices.getUserMedia({ video: { width: 320, facingMode: 'user' } })
+      statusEl.textContent = 'Requesting camera…';
+      navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 640, facingMode: 'user' } })
         .then((s) => {
+          if (stream) stream.getTracks().forEach((tr) => tr.stop());
           stream = s;
+          uploadedImg = null;
           video.srcObject = s;
           return video.play();
         })
         .then(() => {
-          P.cam = true;
+          camOn = true;
           camBtn.textContent = 'Camera On ✓';
-          status.textContent = 'Live — you are text now. Try the display modes.';
+          statusEl.textContent = 'Camera live — choose Polaroid or Passport 2×3 and hit Snap.';
+          updateSnapState();
         })
         .catch(() => {
+          camOn = false;
           camBtn.textContent = 'Retry Camera';
-          status.textContent = 'Camera blocked or denied — allow access and hit retry. Plasma source running meanwhile.';
+          statusEl.textContent = 'Camera blocked or denied — retry or click Upload Photo.';
+          updateSnapState();
         });
     }
-    camBtn.addEventListener('click', enableCam);
-    enableCam(); // ask immediately on open
-    applyMode();
 
-    function plasma(cols, rowsN) {
-      src.width = cols; src.height = rowsN;
-      const img = sctx.createImageData(cols, rowsN);
-      for (let y = 0; y < rowsN; y++) {
-        for (let x = 0; x < cols; x++) {
-          const dx = x - cols / 2, dy = y - rowsN / 2;
-          let v =
-            Math.sin(x * 0.28 + t) +
-            Math.sin(y * 0.24 - t * 1.3) +
-            Math.sin((x + y) * 0.16 + t * 0.7) +
-            Math.sin(Math.sqrt(dx * dx + dy * dy) * 0.35 - t * 1.6);
-          v = (v + 4) / 8;
-          const g = Math.round(v * 255);
-          const o = (y * cols + x) * 4;
-          img.data[o] = img.data[o + 1] = img.data[o + 2] = g;
-          img.data[o + 3] = 255;
-        }
-      }
-      sctx.putImageData(img, 0, 0);
-    }
+    formatBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        format = btn.dataset.format;
+        formatBtns.forEach((b) => b.classList.toggle('is-active', b === btn));
+        capWrap.hidden = format !== 'polaroid';
+        if (hasPrint) renderPrint();
+      });
+    });
+
+    filterSel.addEventListener('change', () => {
+      filter = filterSel.value;
+      if (hasPrint) renderPrint();
+    });
+
+    capInput.addEventListener('input', () => {
+      if (hasPrint && format === 'polaroid') renderPrint();
+    });
+
+    snapBtn.addEventListener('click', triggerSnap);
+    retakeBtn.addEventListener('click', retake);
+    downloadBtn.addEventListener('click', downloadPng);
+    camBtn.addEventListener('click', enableCam);
+    uploadBtn.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImg = img;
+          camOn = false;
+          if (stream) { stream.getTracks().forEach((tr) => tr.stop()); stream = null; }
+          camBtn.textContent = 'Connect Camera';
+          statusEl.textContent = 'Photo loaded — choose Polaroid or Passport 2×3 and hit Snap.';
+          if (hasPrint) {
+            captureFrame();
+            renderPrint();
+          }
+          updateSnapState();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      fileInput.value = '';
+    });
 
     function loop() {
-      t += 0.05;
-      const cols = P.cols;
-      const rowsN = Math.round(cols * 0.42);
-      if (P.cam && video.readyState >= 2) {
-        src.width = cols; src.height = rowsN;
-        sctx.save();
-        sctx.scale(-1, 1); // mirror
-        sctx.drawImage(video, -cols, 0, cols, rowsN);
-        sctx.restore();
-      } else {
-        plasma(cols, rowsN);
-      }
-      const data = sctx.getImageData(0, 0, cols, rowsN).data;
-      const chars = P.chars;
-      let s = '';
-      for (let y = 0; y < rowsN; y++) {
-        for (let x = 0; x < cols; x++) {
-          const o = (y * cols + x) * 4;
-          let b = (data[o] * 0.299 + data[o + 1] * 0.587 + data[o + 2] * 0.114) / 255;
-          if (P.invert) b = 1 - b;
-          s += chars[Math.min(chars.length - 1, Math.floor(b * chars.length))];
+      if (!hasPrint && hasSource()) {
+        const size = 400;
+        if (preview.width !== size || preview.height !== size) {
+          preview.width = size;
+          preview.height = size;
         }
-        s += '\n';
+        src.width = size;
+        src.height = size;
+        if (uploadedImg) {
+          drawCover(sctx, uploadedImg, uploadedImg.naturalWidth, uploadedImg.naturalHeight, 0, 0, size, size, false);
+        } else {
+          drawCover(sctx, video, video.videoWidth, video.videoHeight, 0, 0, size, size, true);
+        }
+        renderFiltered(pctx, src, 0, 0, size, size, filter, 6);
       }
-      out.textContent = s;
-      const r = view.getBoundingClientRect();
-      out.style.fontSize = Math.max(4, Math.min((r.width / cols) * 1.62, r.height / rowsN)) + 'px';
       raf = requestAnimationFrame(loop);
     }
+
+    updateSnapState();
+    enableCam();
     raf = requestAnimationFrame(loop);
 
     return function () {
       cancelAnimationFrame(raf);
+      if (countTimer) clearInterval(countTimer);
+      if (devTimer) clearTimeout(devTimer);
       if (stream) stream.getTracks().forEach((tr) => tr.stop());
     };
   }
@@ -829,13 +1740,13 @@
      Modal management
      ============================================================ */
   const APPS = {
-    waves: { title: '∿ Wave Shader', mount: mountWaves },
-    particles: { title: '∴ Particle Field', mount: mountParticles },
-    theme: { title: '◐ Theme Engine', mount: mountTheme },
-    cmdk: { title: '⌘ CmdK Menu', mount: mountCmdk },
-    ascii: { title: '▞ ASCII Cam', mount: mountAscii },
+    flappy: { title: '➤ Paper Bird', mount: mountFlappy },
+    snake: { title: '∿ Ink Snake', mount: mountSnake },
+    breaker: { title: '▤ Brick Breaker', mount: mountBreaker },
+    stack: { title: '≡ Stack', mount: mountStack },
     runner: { title: '◉ Ink Runner', mount: mountRunner },
     pairs: { title: '⧉ Pairs', mount: mountPairs },
+    booth: { title: '▣ Ink Photobooth', mount: mountBooth },
   };
 
   function openApp(name) {
@@ -864,10 +1775,5 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.hidden) closeModal();
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      if (currentApp === 'cmdk' && stage.__openPalette) stage.__openPalette();
-      else openApp('cmdk');
-    }
   });
 })();

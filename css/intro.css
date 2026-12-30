@@ -44,7 +44,7 @@
    Held at nothing and a touch back, so the reveal has somewhere
    to come from. The cursor and the intro itself are exempt. */
 html.intro-on body { overflow: hidden; }
-html.intro-on body > :where(:not(.intro):not(script):not(.ic-cursor)) {
+html.intro-on body > :where(:not(.intro):not(script)) {
   opacity: 0;
   transform: scale(0.985);
   transition:
@@ -52,11 +52,11 @@ html.intro-on body > :where(:not(.intro):not(script):not(.ic-cursor)) {
     transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* the cue from js/intro.js — the page comes up under the wordmark */
-html.intro-opening body > :where(:not(.intro):not(script):not(.ic-cursor)) {
+html.intro-opening body > :where(:not(.intro):not(script)) {
   opacity: 1;
   transform: none;
 }
-html.intro-done body > :where(:not(.intro):not(script):not(.ic-cursor)) {
+html.intro-done body > :where(:not(.intro):not(script)) {
   opacity: 1;
   transform: none;
 }
@@ -127,6 +127,14 @@ html.intro-on body > .hero { transform: none; }
      strength */
   transition: opacity 0.55s ease;
 }
+.intro-svg.hero-mark-custom {
+  width: auto;
+  height: clamp(110px, 24vh, 220px);
+  max-width: min(820px, 84vw);
+}
+.intro-svg.hero-mark-custom .hero-ink .hs {
+  stroke-width: 68;
+}
 .intro.letters .intro-svg { opacity: 1; }
 
 /* ---------- The tittle ----------
@@ -192,7 +200,7 @@ html.intro-on body > .hero { transform: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .intro { display: none; }
-  html.intro-on body > :where(:not(.intro):not(script):not(.ic-cursor)) {
+  html.intro-on body > :where(:not(.intro):not(script)) {
     opacity: 1;
     transform: none;
   }

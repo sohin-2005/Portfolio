@@ -46,10 +46,17 @@
   font-family: var(--serif);
   font-style: italic;
   font-weight: 500;
-  font-size: clamp(44px, 7.5vw, 108px);
-  line-height: 1;
-  letter-spacing: -0.02em;
+  font-size: clamp(30px, 4.2vw, 54px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
 }
+.sec-title-upright {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 600;
+}
+.sec-head-single { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
+.sec-head-single .sec-note { grid-column: 1; }
 .sec-note {
   grid-column: 2;
   font-size: 12px;
@@ -227,6 +234,11 @@
   background-position: 0 100%;
   background-size: 0% 1px;
   transition: background-size 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.works-next-name.sec-title-upright {
+  font-family: var(--sans);
+  font-style: normal;
+  font-weight: 600;
 }
 .works-next:hover .works-next-name { background-size: 100% 1px; }
 .works-next-arr {

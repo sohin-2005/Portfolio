@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Use This Template — Sohin Santhosh</title>
+<meta name="description" content="Upload your resume, customize your home captions, preview live, and download your own ready-to-host portfolio in seconds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,500;1,600&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/dash.css">
+<link rel="stylesheet" href="css/route.css">
+<link rel="stylesheet" href="css/ambient.css">
+<link rel="stylesheet" href="css/flora.css">
+<link rel="stylesheet" href="css/template.css">
+<script src="js/theme.js"></script>
+<script src="js/leaves.js"></script>
+<script src="js/site-config.js"></script>
+<script src="js/template-apply.js"></script>
+<script defer src="/_vercel/insights/script.js"></script>
+</head>
+<body data-page="template">
+
+<header class="home-header sub-header" id="top">
+  <a class="header-left home-link" href="index.html">
+    <span class="asterisk">✳</span>
+    <span class="label">Sohin Santhosh</span>
+  </a>
+  <div class="header-right label">Template<br>Studio—</div>
+</header>
+
+<div class="page-title-row">
+  <h1 class="page-title">Make it yours</h1>
+</div>
+
+<main id="page" class="page">
+  <section class="sec" data-section aria-label="Template Studio">
+    <div class="sec-head sec-head-bare">
+      <span class="sec-num micro">✳</span>
+      <p class="sec-note">Just drop your resume — we pull your details, GitHub, LinkedIn, and projects automatically. Edit your home captions, preview, and download.</p>
+    </div>
+
+    <div class="tpl-wrap">
+      <div class="tpl-blocks">
+
+        <!-- Step 01: Upload Resume (auto-connects GitHub found in resume) -->
+        <div class="tpl-block">
+          <div class="tpl-block-head">
+            <h2 class="tpl-block-title">01 — Upload Resume</h2>
+            <span class="micro">Pulls everything automatically</span>
+          </div>
+          <label class="tpl-drop" id="tplDrop" for="tplResumeFile">
+            <input id="tplResumeFile" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <strong id="tplDropTitle">Drop your resume here or click to browse</strong>
+            <span id="tplDropSub">PDF, TXT, or MD — parsed privately in your browser. GitHub &amp; LinkedIn links are picked up automatically.</span>
+          </label>
+          <div class="tpl-inline-note" id="tplResumeStatus" aria-live="polite"></div>
+        </div>
+
+        <!-- Step 02: Home Captions -->
+        <div class="tpl-block">
+          <div class="tpl-block-head">
+            <h2 class="tpl-block-title">02 — Home Captions</h2>
+            <span class="micro">Shown on the front page</span>
+          </div>
+          <div class="tpl-grid">
+            <div class="tpl-field full">
+              <label for="f_caption">Hero Caption (under your name)</label>
+              <input id="f_caption" type="text" placeholder="Just an extraordinary engineer">
+            </div>
+            <div class="tpl-field">
+              <label for="f_blurbLeft">Left Caption</label>
+              <textarea id="f_blurbLeft" placeholder="Turning curiosity into useful things."></textarea>
+            </div>
+            <div class="tpl-field">
+              <label for="f_blurbRight">Right Caption</label>
+              <textarea id="f_blurbRight" placeholder="Building end to end, caring about the details."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional: review or tweak extracted details -->
+        <details class="tpl-more">
+          <summary>
+            <span>Review or edit extracted details</span>
+            <span class="micro" id="tplSummaryMeta">Optional</span>
+          </summary>
+          <div class="tpl-more-body">
+            <div class="tpl-grid">
+              <div class="tpl-field">
+                <label for="f_name">Full Name</label>
+                <input id="f_name" type="text" placeholder="Jane Doe">
+              </div>
+              <div class="tpl-field">
+                <label for="f_wordmark">Hero Wordmark (short)</label>
+                <input id="f_wordmark" type="text" placeholder="Jane">
+              </div>
+              <div class="tpl-field">
+                <label for="f_role">Headline / Role</label>
+                <input id="f_role" type="text" placeholder="Full-stack developer">
+              </div>
+              <div class="tpl-field">
+                <label for="f_location">Location</label>
+                <input id="f_location" type="text" placeholder="City, Country">
+              </div>
+              <div class="tpl-field">
+                <label for="f_email">Email</label>
+                <input id="f_email" type="email">
+              </div>
+              <div class="tpl-field">
+                <label for="f_phone">Phone</label>
+                <input id="f_phone" type="text">
+              </div>
+              <div class="tpl-field">
+                <label for="f_github">GitHub URL</label>
+                <input id="f_github" type="url">
+              </div>
+              <div class="tpl-field">
+                <label for="f_linkedin">LinkedIn URL</label>
+                <input id="f_linkedin" type="url">
+              </div>
+              <div class="tpl-field full">
+                <label for="f_aboutLead">About Lead Statement</label>
+                <textarea id="f_aboutLead"></textarea>
+              </div>
+              <div class="tpl-field">
+                <label for="f_aboutBio1">About Bio</label>
+                <textarea id="f_aboutBio1"></textarea>
+              </div>
+              <div class="tpl-field">
+                <label for="f_college">Education / Organization</label>
+                <input id="f_college" type="text">
+              </div>
+              <div class="tpl-field">
+                <label for="f_status">Status</label>
+                <input id="f_status" type="text">
+              </div>
+              <div class="tpl-field">
+                <label for="f_website">Website / X (optional)</label>
+                <input id="f_website" type="url" placeholder="https://...">
+              </div>
+              <div class="tpl-field full">
+                <label>Default Palette</label>
+                <div class="tpl-swatches" id="tplThemes"></div>
+              </div>
+              <div class="tpl-field full">
+                <label>Default Scenery</label>
+                <div class="tpl-swatches" id="tplScenery">
+                  <button type="button" class="tpl-swatch" data-scenery="off"><span>Off</span></button>
+                  <button type="button" class="tpl-swatch" data-scenery="eco"><span>Botanical</span></button>
+                  <button type="button" class="tpl-swatch" data-scenery="night"><span>Night</span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="tpl-subhead">
+              <h3>Projects</h3>
+              <button type="button" class="tpl-btn-ghost" id="tplAddProject">+ Add Project</button>
+            </div>
+            <div class="tpl-projects" id="tplProjects"></div>
+          </div>
+        </details>
+
+      </div>
+
+      <!-- Sticky Actions & Hosting Sidebar -->
+      <aside class="tpl-aside">
+        <div class="tpl-panel">
+          <h3 class="tpl-panel-title">Preview &amp; Download</h3>
+          <p class="tpl-panel-note">Everything — including your config and projects — is bundled automatically inside the .zip. The "Use this template" option is removed in your copy.</p>
+          <div class="tpl-actions">
+            <button type="button" class="tpl-btn-primary" id="tplPreviewBtn">Preview Live Portfolio →</button>
+            <button type="button" class="tpl-btn-secondary" id="tplDownloadZip">Download My Portfolio (.zip)</button>
+            <button type="button" class="tpl-btn-ghost" id="tplResetBtn">Reset to Default</button>
+          </div>
+          <div class="tpl-status" id="tplStatus" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="tpl-panel">
+          <h3 class="tpl-panel-title">Go Live in 10 Seconds</h3>
+          <div class="tpl-host-list">
+            <a class="tpl-host-card" href="https://app.netlify.com/drop" target="_blank" rel="noopener">
+              <span class="tpl-host-head"><span>1. Netlify Drop</span><span>↗</span></span>
+              <span class="tpl-host-desc">Unzip or drag your .zip onto Netlify Drop — live instantly, no setup.</span>
+            </a>
+            <a class="tpl-host-card" href="https://vercel.com/new" target="_blank" rel="noopener">
+              <span class="tpl-host-head"><span>2. Vercel</span><span>↗</span></span>
+              <span class="tpl-host-desc">Upload the folder to GitHub and import it on Vercel for a free custom URL.</span>
+            </a>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span class="label">Sohin Santhosh</span>
+</footer>
+
+<script src="js/motion.js"></script>
+<script src="js/router.js"></script>
+<script src="js/main.js"></script>
+<script src="js/projects-data.js"></script>
+<script src="js/zip-builder.js"></script>
+<script src="js/template-studio.js"></script>
+<script src="js/ambient.js"></script>
+<script src="js/flora.js"></script>
+<script src="js/dock.js"></script>
+</body>
+</html>

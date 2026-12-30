@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/pages.css">
+<link rel="stylesheet" href="css/contact.css">
 <link rel="stylesheet" href="css/scenes.css">
 <link rel="stylesheet" href="css/dash.css">
 <link rel="stylesheet" href="css/route.css">
@@ -18,16 +19,11 @@
 <link rel="stylesheet" href="css/flora.css">
 <script src="js/theme.js"></script>
 <script src="js/leaves.js"></script>
+<script src="js/site-config.js"></script>
+<script src="js/template-apply.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-page="contact">
-
-<nav class="rail" aria-label="Sections">
-  <a class="rail-link rail-out" href="projects.html"><span class="rail-tick"></span><span class="rail-name">Projects</span></a>
-  <a class="rail-link rail-out" href="about.html"><span class="rail-tick"></span><span class="rail-name">About</span></a>
-  <a class="rail-link rail-out" href="playground.html"><span class="rail-tick"></span><span class="rail-name">Playground</span></a>
-  <a class="rail-link" href="contact.html" aria-current="page"><span class="rail-tick"></span><span class="rail-name">Contact</span></a>
-</nav>
 
 <header class="home-header sub-header" id="top">
   <a class="header-left home-link" href="index.html">
@@ -40,43 +36,230 @@
 <main id="page" class="page">
 
 <section class="sec page-lead reveal" id="contact" data-section aria-labelledby="contactTitle">
-  <div class="sec-head">
-    <span class="sec-num micro">04</span>
-    <h2 class="sec-title" id="contactTitle">Contact</h2>
-    <p class="sec-note">✳ Open for any collaborations and offers — say hello.</p>
+  <div class="page-top-hero page-top-hero--ruled">
+    <div class="sec-head sec-head-single">
+      <h2 class="sec-title" id="contactTitle">Contact</h2>
+      <p class="sec-note">Pick a channel below — send a note, connect, or say hello.</p>
+    </div>
+    <div class="page-scene" data-scene="plane"></div>
   </div>
 
-  <div class="sec-inner">
-    <div class="contact-body">
-      <a class="email-link" href="mailto:sohinsanthosh.mec@gmail.com">sohinsanthosh.mec@gmail.com</a>
-      <p class="contact-phone label">+91 99476 83493 · Kochi, India</p>
-      <div class="socials">
-        <a href="https://github.com/sohin-2005" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://www.linkedin.com/in/sohin-santhosh-b3a051291/" target="_blank" rel="noopener">LinkedIn</a>
+  <div class="ct-suite" id="ctSuite">
+    <div class="ct-modes" role="tablist" aria-label="Contact channels">
+      <button type="button" class="ct-mode is-active" data-mode="mail" role="tab" aria-selected="true" aria-controls="ctPanelMail">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span>Mail</span>
+      </button>
+      <button type="button" class="ct-mode" data-mode="linkedin" role="tab" aria-selected="false" aria-controls="ctPanelLinkedin" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-7M12 13a3 3 0 0 1 6 0v4"/></svg>
+        <span>LinkedIn</span>
+      </button>
+      <button type="button" class="ct-mode" data-mode="github" role="tab" aria-selected="false" aria-controls="ctPanelGithub" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.2-4-2-6-2m12 4v-3.5a3 3 0 0 0-.9-2.3c3-.3 6.2-1.5 6.2-6.6a5.1 5.1 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.4-3.6 1.4a12.4 12.4 0 0 0-6.6 0C6.1 1.1 5 1.5 5 1.5a4.7 4.7 0 0 0-.1 3.5A5.1 5.1 0 0 0 3.5 8.6c0 5.1 3.2 6.3 6.2 6.6a3 3 0 0 0-.9 2.3V21"/></svg>
+        <span>GitHub</span>
+      </button>
+      <button type="button" class="ct-mode" data-mode="phone" role="tab" aria-selected="false" aria-controls="ctPanelPhone" tabindex="-1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+        <span>Phone</span>
+      </button>
+    </div>
+
+    <!-- Mail Window (black & white Gmail-inspired layout) -->
+    <div class="ct-win ct-gmail" id="ctPanelMail" data-panel="mail" role="tabpanel">
+      <div class="gm-top">
+        <div class="gm-brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <span class="gm-logo">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><path d="M3 6l9 7 9-7"/></svg>
+            Mail
+          </span>
+        </div>
+        <div class="gm-search" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <span>to:<em data-ct-email>sohinsanthosh.mec@gmail.com</em></span>
+        </div>
+        <div class="gm-top-right">
+          <button type="button" class="ct-btn ct-btn-sm" data-copy-email>Copy</button>
+          <span class="gm-me" aria-hidden="true">S</span>
+        </div>
+      </div>
+
+      <div class="gm-shell">
+        <aside class="gm-side" aria-label="Mail folders">
+          <button type="button" class="gm-compose-btn" id="gmComposeBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            Compose
+          </button>
+          <nav class="gm-nav">
+            <button type="button" class="gm-nav-item is-active" data-gm-view="compose">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12l-4 4H4Z"/><path d="M4 13h5l2 2h2l2-2h5"/></svg>
+              <span>Inbox</span>
+              <b>1</b>
+            </button>
+            <button type="button" class="gm-nav-item" data-gm-view="sent">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4Z"/></svg>
+              <span>Sent</span>
+              <b id="gmSentCount" hidden>0</b>
+            </button>
+            <button type="button" class="gm-nav-item" data-gm-view="compose">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.9 5.9L21 9.8l-4.5 4.4 1.1 6.3L12 17.5l-5.6 3 1.1-6.3L3 9.8l6.1-.9Z"/></svg>
+              <span>Starred</span>
+            </button>
+            <button type="button" class="gm-nav-item" data-gm-view="compose">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>
+              <span>Drafts</span>
+            </button>
+          </nav>
+        </aside>
+
+        <div class="gm-main">
+          <!-- Compose Card -->
+          <div class="gm-compose-card" id="gmComposeView">
+            <div class="gm-compose-head">
+              <span>New Message</span>
+              <span class="gm-win-icons" aria-hidden="true">— &nbsp; ⤢ &nbsp; ×</span>
+            </div>
+            <form id="ctMailForm" action="https://api.web3forms.com/submit" method="POST" novalidate>
+              <input type="hidden" name="access_key" id="ctAccessKey" value="">
+              <input type="checkbox" name="botcheck" style="display:none;" tabindex="-1" autocomplete="off">
+              <div class="gm-row">
+                <span class="gm-lbl">To</span>
+                <span class="gm-chip" data-ct-email>sohinsanthosh.mec@gmail.com</span>
+              </div>
+              <div class="gm-row">
+                <label class="gm-lbl" for="ctFrom">From</label>
+                <div class="gm-from-grid">
+                  <input class="ct-input" id="ctName" name="name" type="text" placeholder="Your name">
+                  <input class="ct-input" id="ctFrom" name="email" type="email" placeholder="you@example.com" required>
+                </div>
+              </div>
+              <div class="gm-row">
+                <label class="gm-lbl" for="ctSubject">Subject</label>
+                <input class="ct-input" id="ctSubject" name="subject" type="text" placeholder="Subject">
+              </div>
+              <div class="gm-body">
+                <textarea class="gm-textarea" id="ctMessage" name="message" placeholder="Write your message…" required></textarea>
+              </div>
+              <div class="gm-toolbar">
+                <div class="gm-toolbar-left">
+                  <button type="submit" class="gm-send" id="ctMailSend">Send</button>
+                  <span class="gm-tools" aria-hidden="true">
+                    <span>A</span>
+                    <svg viewBox="0 0 24 24"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7-7l9.2-9.2a3.3 3.3 0 0 1 4.7 4.7l-9.2 9.2a1.7 1.7 0 0 1-2.4-2.4l8.5-8.5"/></svg>
+                    <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1.1l2.8-2.8a5 5 0 0 0-7.1-7.1L11.2 4.8M14 11a5 5 0 0 0-7.1-.1L4.1 13.7a5 5 0 0 0 7.1 7.1l1.6-1.6"/></svg>
+                  </span>
+                  <span class="ct-status" id="ctMailStatus" aria-live="polite">Sends straight to Sohin's inbox.</span>
+                </div>
+                <div class="gm-toolbar-right">
+                  <a class="ct-btn ct-btn-sm" id="ctMailFallback" href="mailto:sohinsanthosh.mec@gmail.com" hidden>Mail app ↗</a>
+                  <button type="button" class="gm-icon-btn" id="gmDiscard" title="Discard draft" aria-label="Discard draft">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Sent Folder View -->
+          <div class="gm-sent-view" id="gmSentView" hidden>
+            <div class="gm-sent-head">Sent messages</div>
+            <div id="gmSentList" class="gm-sent-list">
+              <div class="gm-empty">No messages sent in this session yet — hit Compose to send one.</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="contact-grid">
-      <div class="contact-cell">
-        <span class="micro">Based in</span>
-        <p>Kochi, Kerala — India (IST, UTC+5:30)</p>
+    <!-- LinkedIn Window -->
+    <div class="ct-win" id="ctPanelLinkedin" data-panel="linkedin" role="tabpanel" hidden>
+      <div class="ct-win-bar">
+        <span class="ct-win-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-7M12 13a3 3 0 0 1 6 0v4"/></svg>
+          LinkedIn Profile
+        </span>
+        <span class="ct-win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
-      <div class="contact-cell">
-        <span class="micro">Open to</span>
-        <p>Internships, freelance builds, and full-time roles from 2027.</p>
+      <div class="ct-banner" aria-hidden="true"></div>
+      <div class="ct-profile-body">
+        <div class="ct-profile-top">
+          <div class="ct-avatar">
+            <img src="assets/img/sohin-portrait.png" alt="Sohin Santhosh" width="168" height="168" loading="lazy" decoding="async">
+          </div>
+          <div class="ct-actions">
+            <button type="button" class="ct-btn" data-copy-linkedin>Copy link</button>
+            <a class="ct-btn ct-btn-solid" data-ct-linkedin href="https://www.linkedin.com/in/sohin-santhosh-b3a051291/" target="_blank" rel="noopener">+ Connect ↗</a>
+          </div>
+        </div>
+        <h3 class="ct-name"><span data-ct-name>Sohin Santhosh</span><span class="ct-badge" aria-hidden="true">✓</span></h3>
+        <p class="ct-headline">Full-stack developer · CS @ Govt. Model Engineering College, Kochi</p>
+        <p class="ct-sub">Python · TypeScript · React · FastAPI · PostgreSQL · Generative &amp; Agentic AI</p>
+        <div class="ct-meta-strip">
+          <div class="ct-meta-cell"><strong>Taxor</strong><span>Software Eng. Intern</span></div>
+          <div class="ct-meta-cell"><strong>B.Tech CS</strong><span>MEC Kochi · 2027</span></div>
+          <div class="ct-meta-cell"><strong>8.5 CGPA</strong><span>Open to roles</span></div>
+        </div>
       </div>
-      <div class="contact-cell">
-        <span class="micro">Best for</span>
-        <p>Full-stack web, data and machine-learning products.</p>
+    </div>
+
+    <!-- GitHub Window -->
+    <div class="ct-win" id="ctPanelGithub" data-panel="github" role="tabpanel" hidden>
+      <div class="ct-win-bar">
+        <span class="ct-win-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.2-4-2-6-2m12 4v-3.5a3 3 0 0 0-.9-2.3c3-.3 6.2-1.5 6.2-6.6a5.1 5.1 0 0 0-1.4-3.6 4.7 4.7 0 0 0-.1-3.5s-1.1-.4-3.6 1.4a12.4 12.4 0 0 0-6.6 0C6.1 1.1 5 1.5 5 1.5a4.7 4.7 0 0 0-.1 3.5A5.1 5.1 0 0 0 3.5 8.6c0 5.1 3.2 6.3 6.2 6.6a3 3 0 0 0-.9 2.3V21"/></svg>
+          GitHub Profile
+        </span>
+        <span class="ct-win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
       </div>
-      <div class="contact-cell">
-        <span class="micro">Replies</span>
-        <p>Usually within a day, email first.</p>
+      <div class="ct-profile-body" style="padding-top: 26px;">
+        <div class="ct-profile-top" style="margin-top: 0;">
+          <div class="ct-avatar">
+            <img src="assets/img/sohin-portrait.png" alt="Sohin Santhosh" width="168" height="168" loading="lazy" decoding="async">
+          </div>
+          <div class="ct-actions">
+            <a class="ct-btn ct-btn-solid" data-ct-github href="https://github.com/sohin-2005" target="_blank" rel="noopener">Follow on GitHub ↗</a>
+          </div>
+        </div>
+        <h3 class="ct-name" data-ct-name>Sohin Santhosh</h3>
+        <p class="ct-sub" data-ct-gh-user>@sohin-2005</p>
+        <p class="ct-headline">Building full-stack products across web, data, and AI.</p>
+        <div class="ct-contrib" id="ctContrib" aria-hidden="true"></div>
+        <div class="ct-repos">
+          <a class="ct-repo" href="project.html?p=audixa">
+            <strong>Audixa</strong>
+            <span>Multi-tenant expense auditing with hybrid-retrieval RAG.</span>
+          </a>
+          <a class="ct-repo" href="project.html?p=bubble">
+            <strong>Financial Bubble</strong>
+            <span>Nifty 50 bubble &amp; crash risk detector with FinBERT.</span>
+          </a>
+          <a class="ct-repo" href="project.html?p=fettle">
+            <strong>Fettle</strong>
+            <span>Workout planner driven by muscle recovery state.</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone Window -->
+    <div class="ct-win" id="ctPanelPhone" data-panel="phone" role="tabpanel" hidden>
+      <div class="ct-win-bar">
+        <span class="ct-win-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
+          Direct Line
+        </span>
+        <span class="ct-win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </div>
+      <div class="ct-phone-body">
+        <span class="micro" data-ct-location>Kochi, India · IST, UTC+5:30</span>
+        <div class="ct-phone-num" data-ct-phone>+91 99476 83493</div>
+        <div class="ct-actions">
+          <a class="ct-btn ct-btn-solid" data-ct-tel href="tel:+919947683493">Call now ↗</a>
+          <button type="button" class="ct-btn" data-copy-phone>Copy number</button>
+        </div>
       </div>
     </div>
   </div>
-
-  <div class="page-scene" data-scene="plane"></div>
 
   <div class="page-foot">
     <a class="works-next" href="projects.html">
@@ -97,9 +280,10 @@
 <script src="js/router.js"></script>
 <script src="js/main.js"></script>
 <script src="js/scenes.js"></script>
-<script src="js/cursor.js"></script>
+<script src="js/contact.js"></script>
 <script src="js/ambient.js"></script>
 <script src="js/flora.js"></script>
+<script src="js/projects-data.js"></script>
 <script src="js/dock.js"></script>
 <script type="module" src="js/lively.js"></script>
 </body>

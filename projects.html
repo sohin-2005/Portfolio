@@ -19,23 +19,18 @@
 <link rel="stylesheet" href="css/flora.css">
 <script src="js/theme.js"></script>
 <script src="js/leaves.js"></script>
+<script src="js/site-config.js"></script>
+<script src="js/template-apply.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-page="projects">
-
-<nav class="rail" aria-label="Sections">
-  <a class="rail-link" href="projects.html" aria-current="page"><span class="rail-tick"></span><span class="rail-name">Projects</span></a>
-  <a class="rail-link rail-out" href="about.html"><span class="rail-tick"></span><span class="rail-name">About</span></a>
-  <a class="rail-link rail-out" href="playground.html"><span class="rail-tick"></span><span class="rail-name">Playground</span></a>
-  <a class="rail-link rail-out" href="contact.html"><span class="rail-tick"></span><span class="rail-name">Contact</span></a>
-</nav>
 
 <header class="home-header sub-header" id="top">
   <a class="header-left home-link" href="index.html">
     <span class="asterisk">✳</span>
     <span class="label">Sohin Santhosh</span>
   </a>
-  <div class="header-right label">Projects<br>01—</div>
+  <div class="header-right label">Projects</div>
 </header>
 
 <div class="page-title-row">
@@ -51,23 +46,18 @@
      at — a dangling reference labels a section with nothing —
      and the page's own h1 names this well enough. -->
 <section class="sec sec-bleed" data-section aria-label="Projects">
-  <div class="sec-head sec-head-bare">
-    <span class="sec-num micro">01</span>
-    <p class="sec-note">Scroll sideways. Open a shot for the full case study, or go straight to the site or the code.</p>
+  <div class="sec-head sec-head-bare sec-head-single">
+    <p class="sec-note">Browse with the arrows, selector strip, or keyboard. Open the stage for the full case study.</p>
   </div>
 
   <!-- built by js/projects.js from js/projects-data.js -->
-  <div class="pr" id="projRail">
-    <div class="pr-top">
-      <div class="pr-nav">
-        <button class="pr-nav-prev" type="button" aria-label="Previous projects">←</button>
-        <button class="pr-nav-next" type="button" aria-label="Next projects">→</button>
-      </div>
+  <div class="pr-cs" id="projRail">
+    <div class="pr-cs-wrap">
+      <button class="pr-cs-arrow pr-nav-prev" type="button" aria-label="Previous project">←</button>
+      <div class="pr-cs-stage" tabindex="0" role="region" aria-label="Featured project stage"></div>
+      <button class="pr-cs-arrow pr-nav-next" type="button" aria-label="Next project">→</button>
     </div>
-    <!-- a scroll container is a focusable region: without tabindex
-         a keyboard user can reach the cards but cannot scroll to
-         see them -->
-    <div class="pr-rail" tabindex="0" role="region" aria-label="Projects, scroll sideways"></div>
+    <div class="pr-cs-dock" role="tablist" aria-label="Select project"></div>
   </div>
 
   <div class="works-foot">
@@ -83,13 +73,13 @@
 
 <footer>
   <span class="label">Sohin Santhosh</span>
+  <a class="label footer-template" href="template.html">Use this template ↗</a>
 </footer>
 
 <script src="js/motion.js"></script>
 <script src="js/router.js"></script>
 <script src="js/main.js"></script>
 <script src="js/scenes.js"></script>
-<script src="js/cursor.js"></script>
 <script src="js/projects-data.js"></script>
 <script src="js/projects.js"></script>
 <script src="js/ambient.js"></script>

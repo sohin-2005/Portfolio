@@ -146,10 +146,12 @@
   frag.appendChild(hero);
 
   /* cover */
-  const cover = el('div', 'pj-cover');
-  frag.appendChild(cover);
-  figure(cover, 'assets/projects/' + slug + '-cover.jpg', data.name + ' cover',
-    true, function () { cover.remove(); });
+  if (data.cover !== false) {
+    const cover = el('div', 'pj-cover');
+    frag.appendChild(cover);
+    figure(cover, 'assets/projects/' + slug + '-cover.jpg', data.name + ' cover',
+      true, function () { cover.remove(); });
+  }
 
   /* body */
   const body = el('div', 'pj-body');
@@ -206,6 +208,28 @@
         d.appendChild(el('span', 'cap', cap));
       });
       s.appendChild(gal);
+    });
+  }
+
+  if (data.liveEmbed) {
+    section('Live App', function (s) {
+      const box = el('div', 'pj-embed');
+      const bar = el('div', 'pj-embed-bar');
+      bar.appendChild(el('span', 'pj-embed-url', (data.links && data.links.live) || data.liveEmbed));
+      const open = el('a', 'pj-embed-open', 'Open in new tab ↗');
+      open.href = (data.links && data.links.live) || data.liveEmbed;
+      open.target = '_blank';
+      open.rel = 'noopener noreferrer';
+      bar.appendChild(open);
+      const frame = document.createElement('iframe');
+      frame.src = data.liveEmbed;
+      frame.title = data.name + ' live app';
+      frame.loading = 'lazy';
+      frame.allow = 'clipboard-read; clipboard-write';
+      frame.allowFullscreen = true;
+      box.appendChild(bar);
+      box.appendChild(frame);
+      s.appendChild(box);
     });
   }
 

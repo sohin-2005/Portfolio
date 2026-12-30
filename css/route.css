@@ -170,10 +170,10 @@ html.route-out { pointer-events: none; }
 
 /* A sub-page opens straight into its subject, so it needs the
    air a home-page section gets from everything above it. */
-.page-lead { padding-top: 18vh; }
+.page-lead { padding-top: 5vh; }
 
 @media (max-width: 820px) {
-  .page-lead { padding-top: 13vh; }
+  .page-lead { padding-top: 4vh; }
 }
 
 @media (prefers-reduced-motion: reduce) {

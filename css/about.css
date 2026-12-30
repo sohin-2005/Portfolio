@@ -23,6 +23,29 @@
   grid-template-columns: 1fr 1fr auto;
 }
 
+/* stacked rotating lead — reserves the tallest phrase so nothing shifts */
+.about-body .big.is-rotating {
+  display: grid;
+}
+.about-body .big-line {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition:
+    opacity 0.55s ease,
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.about-body .big-line.is-on {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.about-body .big-line.is-out {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
 .portrait {
   margin: 0;
   display: flex;
@@ -277,6 +300,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .about-body .big-line { transition: none; transform: none; }
   .portrait-orbit, .portrait-ring { animation: none; }
   .portrait-img { transition: none; clip-path: circle(52% at 50% 50%); }
   .tech { transition: border-color 0.3s ease; opacity: 1; transform: none; }

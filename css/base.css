@@ -72,7 +72,6 @@ header.home-header {
 }
 .logo sup { font-size: 9px; font-weight: 600; }
 .header-right { text-align: right; }
-
 /* ---------- Sub-page header ---------- */
 .sub-header {
   display: flex;
@@ -119,8 +118,21 @@ header.home-header {
 footer {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   padding: 24px 40px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.footer-template {
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.72;
+  transition: opacity 0.2s ease;
+}
+.footer-template:hover {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* ============================================================
@@ -139,113 +151,6 @@ footer {
 }
 .reveal.in { opacity: 1; transform: none; }
 html:not(.js) .reveal { opacity: 1; transform: none; }
-
-/* ---------- The ink cursor ----------
-   A bead of ink that stretches along its direction of travel,
-   pulls a thinning tail behind it, and opens a ripple on hover.
-   Under Night scenery it becomes a spark instead.
-
-   Colours come from the scenery palette when it is running and
-   fall back to the page ink otherwise; every mark carries a thin
-   halo in the page colour so it stays legible over a photograph
-   or a dark panel. */
-body.ic-on, body.ic-on * { cursor: none !important; }
-body.ic-on.ic-text input,
-body.ic-on.ic-text textarea { cursor: text !important; }
-
-.ic-cursor {
-  position: fixed;
-  top: 0; left: 0;
-  z-index: 300;
-  pointer-events: none;
-  transition: opacity 0.25s ease;
-  --ic-fill: var(--ink-fill, var(--ink));
-  --ic-line: var(--ink-line, color-mix(in srgb, var(--ink) 62%, var(--bg)));
-}
-
-.ic-pos, .ic-tail {
-  position: absolute;
-  top: 0; left: 0;
-  will-change: transform;
-}
-
-/* --- the bead --- */
-.ic-spin, .ic-stretch { position: absolute; top: 0; left: 0; will-change: transform; }
-.ic-tip {
-  position: absolute;
-  width: 34px; height: 26px;
-  margin: -13px 0 0 -17px;
-  overflow: visible;
-  transition: transform 0.3s cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-.ic-glyph { display: none; }
-.ic-bead { display: block; }
-
-.ic-drop {
-  fill: var(--ic-fill);
-  stroke: var(--bg);
-  stroke-width: 1.1;
-  paint-order: stroke fill;
-}
-
-/* Night swaps the bead for a spark */
-html[data-ambient="night"] .ic-bead { display: none; }
-html[data-ambient="night"] .ic-spark { display: block; }
-.ic-spark path {
-  fill: var(--ic-fill);
-  stroke: var(--bg);
-  stroke-width: 1;
-  paint-order: stroke fill;
-}
-
-/* --- the tail --- */
-.ic-tail {
-  width: 5px; height: 5px;
-  margin: -2.5px 0 0 -2.5px;
-  border-radius: 50%;
-  background: var(--ic-line);
-  transition: opacity 0.3s ease;
-}
-.ic-t1 { opacity: 0.46; }
-.ic-t2 { opacity: 0.28; transform: scale(0.8); }
-.ic-t3 { opacity: 0.15; }
-/* the tail only reads while you are actually moving */
-body:not(.ic-moving) .ic-tail { opacity: 0; }
-
-/* --- the ripple on hover --- */
-.ic-ring {
-  position: absolute;
-  top: 0; left: 0;
-  width: 46px; height: 46px;
-  margin: -23px 0 0 -23px;
-  border-radius: 50%;
-  border: 1.2px solid var(--ic-line);
-  opacity: 0;
-  transform: scale(0.5);
-  transition:
-    opacity 0.28s ease,
-    transform 0.42s cubic-bezier(0.34, 1.5, 0.64, 1);
-}
-body.ic-hot .ic-ring {
-  opacity: 0.85;
-  transform: scale(1);
-  animation: icRipple 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-@keyframes icRipple {
-  0%   { transform: scale(0.72); opacity: 0.9; }
-  70%  { transform: scale(1.15); opacity: 0.18; }
-  100% { transform: scale(1.15); opacity: 0; }
-}
-body.ic-hot .ic-tip { transform: scale(1.24); }
-
-/* pressing compresses the drop */
-body.ic-down .ic-tip { transform: scale(0.7); }
-body.ic-down .ic-ring { transform: scale(0.78); animation: none; opacity: 0.9; }
-
-/* off-screen, or over a text field */
-body.ic-idle .ic-cursor { opacity: 0; }
-body.ic-text .ic-ring, body.ic-text .ic-tail { opacity: 0; }
-body.ic-text .ic-tip { opacity: 0; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 820px) {

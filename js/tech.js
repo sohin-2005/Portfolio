@@ -27,7 +27,6 @@
         ['C', ['c'], '#00599C', 'C'],
         ['JavaScript', ['javascript'], '#F7DF1E', 'JS'],
         ['TypeScript', ['typescript'], '#3178C6', 'TS'],
-        ['PHP', ['php'], '#777BB4', 'PHP'],
       ],
     },
     {
@@ -36,19 +35,12 @@
         ['HTML5', ['html5', 'html'], '#E34F26', 'HT'],
         ['CSS3', ['css3', 'css'], '#1572B6', 'CSS'],
         ['React', ['react'], '#61DAFB', 'Re'],
-        ['Next.js', ['nextdotjs', 'nextjs'], '#000000', 'Nx'],
-        ['Tailwind CSS', ['tailwindcss'], '#06B6D4', 'Tw'],
       ],
     },
     {
       label: 'Backend & Data',
       items: [
-        ['Express', ['express'], '#000000', 'Ex'],
-        ['tRPC', ['trpc'], '#2596BE', 'tR'],
         ['FastAPI', ['fastapi'], '#009688', 'Fa'],
-        ['Laravel', ['laravel'], '#FF2D20', 'Lv'],
-        ['Drizzle ORM', ['drizzle', 'drizzleorm'], '#C5F74F', 'Dz'],
-        ['MySQL', ['mysql'], '#4479A1', 'My'],
         ['PostgreSQL', ['postgresql'], '#4169E1', 'Pg'],
         ['Supabase', ['supabase'], '#3FCF8E', 'Sb'],
       ],
@@ -56,9 +48,7 @@
     {
       label: 'ML & Tooling',
       items: [
-        ['Scikit-learn', ['scikitlearn'], '#F7931E', 'Sk'],
         ['LangChain', ['langchain'], '#1C3C3C', 'Lc'],
-        ['Streamlit', ['streamlit'], '#FF4B4B', 'St'],
         ['Git', ['git'], '#F05032', 'Gi'],
         ['GitHub', ['github'], '#181717', 'Gh'],
       ],

@@ -54,6 +54,7 @@
      the site does not. */
   const NAV_FLAG = 'sohin-internal-nav';
   const SEEN_FLAG = 'sohin-intro-seen';
+  const FORCE_FLAG = 'sohin-force-intro';
 
   function navType() {
     try {
@@ -71,12 +72,16 @@
 
     let internal = false;
     let seen = false;
+    let forced = false;
     try {
       internal = sessionStorage.getItem(NAV_FLAG) === '1';
       sessionStorage.removeItem(NAV_FLAG);
+      forced = sessionStorage.getItem(FORCE_FLAG) === '1';
+      sessionStorage.removeItem(FORCE_FLAG);
       seen = sessionStorage.getItem(SEEN_FLAG) === '1';
     } catch (e) { /* private mode */ }
 
+    if (forced) return true;
     const type = navType();
     if (type === 'back_forward') return false;
     if (internal) return false;
@@ -142,7 +147,10 @@
      do not share stencils. Taken now, before hero.js has had a
      chance to arm the original, so it is cloned whole. */
   const svg = W.clone(source, 'in-');
-  svg.setAttribute('class', 'intro-svg');
+  const introClasses = ['intro-svg'];
+  if (source.classList.contains('hero-mark-custom')) introClasses.push('hero-mark-custom');
+  if (source.classList.contains('hero-mark-text')) introClasses.push('hero-mark-text');
+  svg.setAttribute('class', introClasses.join(' '));
   svg.setAttribute('aria-hidden', 'true');
   svg.removeAttribute('role');
   svg.removeAttribute('aria-label');
@@ -258,21 +266,26 @@
        IS the dot, simply held back until the falling one
        arrives on top of it. */
     const dot = svg.querySelector('.hero-dot');
-    if (!dot) { finish(); return; }
+    const dotX = dot ? parseFloat(dot.getAttribute('cx')) : NaN;
+    const dotY = dot ? parseFloat(dot.getAttribute('cy')) : NaN;
+    const dotR = dot ? parseFloat(dot.getAttribute('r')) : NaN;
+    const hasDot = !!(dot && isFinite(dotX) && isFinite(dotY) && isFinite(dotR));
 
-    const dotX = parseFloat(dot.getAttribute('cx'));
-    const dotY = parseFloat(dot.getAttribute('cy'));
-    const dotR = parseFloat(dot.getAttribute('r'));
-    if (!isFinite(dotX) || !isFinite(dotY) || !isFinite(dotR)) { finish(); return; }
-    dot.setAttribute('class', 'hero-dot intro-dot');
+    /* If a custom wordmark has no i/j dot, skip the sky-drop beat cleanly
+       and still play the full stroke-by-stroke handwriting + handover. */
+    if (!hasDot && !svg.classList.contains('hero-mark-custom')) { finish(); return; }
 
-    /* the ring it pings out of the impact */
-    const ping = document.createElementNS(NS, 'circle');
-    ping.setAttribute('class', 'intro-ping');
-    ping.setAttribute('cx', dotX);
-    ping.setAttribute('cy', dotY);
-    ping.setAttribute('r', dotR * 1.4);
-    layer.appendChild(ping);
+    if (hasDot) {
+      dot.setAttribute('class', 'hero-dot intro-dot');
+
+      /* the ring it pings out of the impact */
+      const ping = document.createElementNS(NS, 'circle');
+      ping.setAttribute('class', 'intro-ping');
+      ping.setAttribute('cx', dotX);
+      ping.setAttribute('cy', dotY);
+      ping.setAttribute('r', dotR * 1.4);
+      layer.appendChild(ping);
+    }
 
     /* ---------- Where that dot sits on screen ----------
        The wordmark is never transformed by CSS while the
@@ -309,9 +322,18 @@
          being written by hand. The whole point of taking a font
          apart is lost if nobody gets to watch it go down. */
       const plan = W.arm(svg, { speed: 0.34, lift: 65, min: 150 });
-      if (!plan) { after(260, fall); return; }
+      if (!plan) {
+        if (hasDot) after(260, fall);
+        else { after(520, handover); after(1600, finish); }
+        return;
+      }
       pen = W.write(svg, plan, { dot: false });
-      after(Math.max(200, plan.total - 280), fall);
+      if (hasDot) {
+        after(Math.max(200, plan.total - 280), fall);
+      } else {
+        after(plan.total + 680, handover);
+        after(plan.total + 1780, finish);
+      }
     }
 
     /* ---------- Beat 2: the fall ----------

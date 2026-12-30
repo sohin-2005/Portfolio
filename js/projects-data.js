@@ -26,9 +26,9 @@
      rather than a dead one.
    ============================================================ */
 
-window.__PROJECT_ORDER = ['audixa', 'fettle', 'bubble'];
+window.__DEFAULT_PROJECT_ORDER = ['audixa', 'fettle', 'bubble'];
 
-window.__PROJECTS = {
+window.__DEFAULT_PROJECTS = {
   audixa: {
     name: 'Audixa',
     cat: 'AI Expense Platform',
@@ -50,14 +50,13 @@ window.__PROJECTS = {
       { n: '3 wks', l: 'idea to shipped' },
       { n: 'OCR', l: 'receipt extraction' },
     ],
-    shots: ['Finance dashboard', 'Flagged review queue', 'Receipt extraction'],
+    cover: false,
+    poster: false,
+    shots: [],
+    liveEmbed: 'https://audixa-app.duckdns.org/',
     links: {
-      live: 'https://expense-auditor-two.vercel.app/',
+      live: 'https://audixa-app.duckdns.org/',
       repo: 'https://github.com/sohin-2005/expense-auditor',
-    },
-    video: {
-      local: 'assets/projects/audixa.mp4',
-      cdn: 'https://res.cloudinary.com/axwfqbuk/video/upload/v1784921981/audixa_heujcm.mov',
     },
   },
 
@@ -115,16 +114,18 @@ window.__PROJECTS = {
       { n: '0.883', l: 'Random Forest F1' },
       { n: 'SAFE', l: 'current market read' },
     ],
-    shots: ['Probability dashboard', 'Sentiment signals', 'Model performance'],
+    cover: false,
+    poster: false,
+    shots: [],
+    liveEmbed: 'https://bubbledetection.streamlit.app/?embed=true',
     links: {
-      // no live deployment yet: the rail and the project page
-      // both drop the button rather than linking nowhere
-      live: '',
+      live: 'https://bubbledetection.streamlit.app/',
       repo: 'https://github.com/sohin-2005/financial-bubble-detection-system',
-    },
-    video: {
-      local: 'assets/projects/bubble.mp4',
-      cdn: 'https://res.cloudinary.com/axwfqbuk/video/upload/v1784921980/bubble_mnllcx.mov',
     },
   },
 };
+
+if (!window.__IS_TEMPLATE_PREVIEW || !window.__PROJECT_ORDER) {
+  window.__PROJECT_ORDER = window.__DEFAULT_PROJECT_ORDER;
+  window.__PROJECTS = window.__DEFAULT_PROJECTS;
+}

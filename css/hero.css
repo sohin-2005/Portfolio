@@ -30,11 +30,17 @@
    and the transform one level down means the tilt can never
    fight the vanishing point. */
 .hero-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  width: 100%;
+  max-width: 1320px;
   perspective: 1300px;
   perspective-origin: 50% 44%;
 }
 
 .hero-tilt {
+  grid-column: 2;
   position: relative;
   display: inline-block;
   transform-style: preserve-3d;
@@ -52,6 +58,8 @@
    blurbs, and the aspect ratio is fixed by the letterforms.
    ============================================================ */
 .hero-mark {
+  position: relative;
+  z-index: 1;
   display: block;
   height: clamp(72px, 18vh, 180px);
   width: auto;
@@ -69,6 +77,19 @@
   stroke-width: 120;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Generated custom handwriting wordmarks (Template Studio) use
+   unclipped geometric monoline strokes directly, so stroke-width
+   matches the visible letterform weight. */
+.hero-mark-custom {
+  max-width: min(74vw, 900px);
+}
+.hero-mark-custom .hero-ink .hs {
+  stroke-width: 68;
+}
+.hero-mark-custom .hero-nib {
+  fill: var(--ink);
 }
 
 .hero-dot { fill: var(--ink); }
@@ -125,14 +146,24 @@ html.intro-opening .hero-mark {
   transition: opacity 0.45s ease 0.55s;
 }
 
-/* ---------- The line under the name ----------
-   Held back until the writing is finished, so the hero is one
-   statement rather than two arriving at once. */
+/* Keep the tagline to the side, in the same row as the mark. */
 .hero-sub {
-  margin-top: 3.4vh;
-  letter-spacing: 0.22em;
-  position: relative;
-  z-index: 1;
+  grid-column: 3;
+  justify-self: start;
+  align-self: end;
+  min-width: 0;
+  margin: 0 0 12px clamp(12px, 2vw, 26px);
+  max-width: 190px;
+  color: color-mix(in srgb, var(--ink) 73%, var(--bg));
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-align: left;
+  user-select: text;
+}
+.hero-sub s {
+  text-decoration-thickness: 1px;
 }
 .hero-sub.is-held {
   opacity: 0;
@@ -157,14 +188,17 @@ html.intro-opening .hero-mark {
 @media (max-width: 820px) {
   .hero { padding: 3vh 16px 0; }
 
-  /* Sized by width here, not height. Driving it off vh at this
-     width put the letters within 18px of both edges, which is not
-     a wordmark filling the screen, it is a wordmark about to fall
-     off it. */
-  .hero-mark {
-    width: min(84vw, 430px);
-    height: auto;
+  .hero-stage {
+    grid-template-columns: minmax(0, 1fr) clamp(76px, 20vw, 114px);
+    gap: 20px;
   }
+  .hero-tilt {
+    grid-column: 1;
+    justify-self: end;
+    width: min(100%, 430px);
+  }
+  .hero-mark { width: 100%; height: auto; }
+  .hero-sub { grid-column: 2; margin: 0 0 5px; }
 }
 
 /* ---------- Reduced motion ----------

@@ -48,7 +48,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 60px;
-  padding: 7vh 40px 12vh;
+  padding: 5vh 40px 7vh;
   max-width: 1200px;
 }
 .about-body .big {
@@ -74,7 +74,7 @@
 .about-facts-wrap{
   position: relative;
   max-width: 1200px;
-  padding: 0 40px 12vh;
+  padding: 0 40px 7vh;
 }
 
 .about-facts-wrap .about-facts{
@@ -86,8 +86,8 @@
    into the about intro as the treated portrait — see about.css. */
 
 /* ---------- Resume blocks (About) ---------- */
-.rz { padding: 0 40px 12vh; max-width: 1200px; }
-.rz-block { margin-bottom: 7vh; }
+.rz { padding: 0 40px 10vh; max-width: 1200px; }
+.rz-block { margin-bottom: 5.5vh; }
 .rz-h {
   font-size: 11px;
   font-weight: 800;
@@ -95,14 +95,14 @@
   text-transform: uppercase;
   border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
   padding-top: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 /* Two columns: a fixed gutter for the logo, and everything else.
    Fixed rather than auto so every row lines up down the same
    edge whether it has a mark or not — a gutter that collapses on
    the rows without one is worse than a little empty space. */
 .rz-item {
-  margin-bottom: 26px;
+  margin-bottom: 18px;
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   column-gap: 16px;
@@ -230,7 +230,16 @@
 .email-link:hover::after { transform: scaleX(1); }
 .contact-phone { margin-top: 3vh; color: color-mix(in srgb, var(--ink) 65%, var(--bg)); }
 .socials { display: flex; gap: 40px; margin-top: 7vh; flex-wrap: wrap; }
-.socials a {
+.contact-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin-top: 7vh;
+}
+.contact-actions .socials { margin-top: 0; }
+.socials a,
+.contact-actions > a {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -238,7 +247,8 @@
   border-bottom: 1px solid transparent;
   transition: border-color 0.3s ease;
 }
-.socials a:hover { border-color: var(--ink); }
+.socials a:hover,
+.contact-actions > a:hover { border-color: var(--ink); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 820px) {

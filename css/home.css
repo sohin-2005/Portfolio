@@ -20,7 +20,7 @@
 /* The standalone particle canvas is gone — ambient scenery owns
    the drifting layer now, for every page rather than just this
    one. See js/ambient.js. */
-.home-header, .hero, .main-nav, .bottom, .caption,
+.home-header, .hero, .main-nav, .bottom,
 .tl, .pr, .cn, footer {
   position: relative;
   z-index: 1;
@@ -35,13 +35,12 @@
 /* ---------- Main nav ---------- */
 nav.main-nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr) auto;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   padding: 3.5vh 40px 0;
   gap: 20px;
   align-items: end;
 }
 .nav-item { display: block; }
-.nav-item .micro { display: block; margin-bottom: 4px; }
 .nav-item .name {
   font-size: 14px;
   font-weight: 600;
@@ -73,10 +72,8 @@ nav.main-nav {
 .blurb { text-align: center; }
 .blurb .star { font-size: 16px; display: block; margin-bottom: 26px; }
 .blurb p {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   line-height: 1.75;
   max-width: 300px;
   margin: 0 auto;
@@ -84,30 +81,6 @@ nav.main-nav {
 
 /* Scene and light-bulb motion moved to css/scenes.css, which is
    shared by the vignette on every page. */
-
-.caption {
-  text-align: center;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: color-mix(in srgb, var(--ink) 73%, var(--bg));
-  padding-bottom: 34px;
-}
-
-/* ---------- Scroll hint ---------- */
-.scroll-hint {
-  display: inline-block;
-  margin-left: 14px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: 9px;
-  animation: hintBob 2.2s ease-in-out infinite;
-}
-@keyframes hintBob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(3px); }
-}
 
 /* The quotes block that sat here was replaced by the projects
    rail — its styles live in css/projects.css. */
@@ -119,13 +92,10 @@ nav.main-nav {
 /* Scroll reveal lives in css/base.css — it is shared by every
    section now, not just the home page. */
 
-@media (prefers-reduced-motion: reduce) {
-  .scroll-hint { animation: none; }
-}
-
 /* ---------- Responsive ---------- */
 @media (max-width: 820px) {
-  nav.main-nav { grid-template-columns: repeat(2, 1fr); padding: 4vh 20px 0; row-gap: 28px; }
+  nav.main-nav { grid-template-columns: repeat(2, 1fr); align-items: start; padding: 4vh 20px 0; row-gap: 28px; }
   .copyright { display: none; }
   .bottom { grid-template-columns: 1fr; padding: 5vh 24px 20px; gap: 44px; }
+  .main-nav .nav-item[href="template.html"] { grid-column: 2; }
 }

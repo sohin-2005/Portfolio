@@ -440,61 +440,76 @@
 .sc-wall .headG { transform-origin: 50% 100%; animation: scPonder 6s ease-in-out infinite; }
 
 /* ============================================================
-   Playground — juggling
+   Playground — smooth 2-bone IK juggling (driven by JS in scenes.js)
    ============================================================ */
-.sc-juggle .jb { transform-origin: 50% 50%; }
-.sc-juggle .jb1 { animation: scToss 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite, scTurn 1.5s linear infinite; }
-.sc-juggle .jb2 { animation: scToss 1.5s cubic-bezier(0.4, 0, 0.6, 1) 0.37s infinite, scTurn 1.5s linear 0.37s infinite; }
-.sc-juggle .jb3 { animation: scToss 1.5s cubic-bezier(0.4, 0, 0.6, 1) 0.75s infinite, scTurn 1.5s linear 0.75s infinite; }
-.sc-juggle .jb4 { animation: scToss 1.5s cubic-bezier(0.4, 0, 0.6, 1) 1.12s infinite, scTurn 1.5s linear 1.12s infinite; }
-@keyframes scToss {
-  0%   { translate: 0 46px; }
-  50%  { translate: 34px -46px; }
-  100% { translate: 68px 46px; }
+.sc-juggle .jb,
+.sc-juggle .j-body,
+.sc-juggle .j-head {
+  will-change: transform;
 }
-@keyframes scTurn { to { rotate: 360deg; } }
-.sc-juggle .armF { transform-origin: 50% 0%; animation: scCatch 0.75s ease-in-out infinite alternate; }
-.sc-juggle .armB { transform-origin: 50% 0%; animation: scCatch 0.75s ease-in-out infinite alternate-reverse; }
-@keyframes scCatch {
-  from { rotate: -56deg; }
-  to   { rotate: -96deg; }
-}
-.sc-juggle .fig-stand { animation: scBob 0.75s ease-in-out infinite alternate; }
-.sc-juggle .headG { transform-origin: 50% 100%; animation: scWatch 1.5s ease-in-out infinite; }
-@keyframes scWatch {
-  0%, 100% { rotate: -5deg; }
-  50%      { rotate: 5deg; }
+.sc-juggle .j-head circle[fill] {
+  animation: none;
 }
 
 /* ============================================================
-   Contact — the paper plane
+   Contact — the paper plane + mailbox flag
    ============================================================ */
+.sc-plane .plane-arc {
+  stroke-dasharray: 240;
+  stroke-dashoffset: 240;
+  animation: scArcDraw 6.4s ease-in-out infinite;
+}
+@keyframes scArcDraw {
+  0%, 10%  { stroke-dashoffset: 240; opacity: 0; }
+  18%      { opacity: 0.34; }
+  66%      { stroke-dashoffset: 0; opacity: 0.34; }
+  82%, 100%{ stroke-dashoffset: 0; opacity: 0; }
+}
 .sc-plane .plane-g {
   offset-rotate: 0deg;
-  animation: scFly 7.2s cubic-bezier(0.35, 0, 0.5, 1) infinite;
+  animation: scFly 6.4s cubic-bezier(0.35, 0, 0.5, 1) infinite;
 }
 @keyframes scFly {
-  0%, 12%  { translate: 168px 168px; opacity: 0; rotate: -6deg; }
-  18%      { opacity: 1; }
-  46%      { translate: 250px 122px; rotate: 7deg; }
-  74%      { translate: 322px 166px; rotate: -3deg; opacity: 1; }
-  84%, 100%{ translate: 348px 172px; rotate: 0deg; opacity: 0; }
+  0%, 10%  { translate: 162px 158px; opacity: 0; rotate: -26deg; }
+  16%      { opacity: 1; }
+  44%      { translate: 248px 98px; rotate: -4deg; }
+  68%      { translate: 324px 146px; rotate: 24deg; opacity: 1; }
+  76%, 100%{ translate: 344px 154px; rotate: 12deg; opacity: 0; }
 }
-.sc-plane .trail { opacity: 0.45; }
-.sc-plane .armF { transform-origin: 50% 0%; animation: scThrow 7.2s ease-in-out infinite; }
+.sc-plane .plane-puff {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: scPuff 6.4s ease-out infinite;
+}
+@keyframes scPuff {
+  0%, 66%, 84%, 100% { opacity: 0; scale: 0.5; }
+  72%                { opacity: 0.85; scale: 1.05; }
+  80%                { opacity: 0; scale: 1.25; }
+}
+.sc-plane .armF { transform-origin: 50% 0%; animation: scThrow 6.4s ease-in-out infinite; }
 @keyframes scThrow {
-  0%, 6%   { rotate: -34deg; }
-  13%      { rotate: -128deg; }
+  0%, 5%   { rotate: -34deg; }
+  12%      { rotate: -132deg; }
   26%, 100%{ rotate: -20deg; }
 }
-.sc-plane .mailbox { transform-origin: 50% 100%; animation: scNudge 7.2s ease-in-out infinite; }
+.sc-plane .mailbox { transform-origin: 50% 100%; animation: scNudge 6.4s ease-in-out infinite; }
 @keyframes scNudge {
-  0%, 70%, 100% { rotate: 0deg; }
-  76%           { rotate: -3deg; }
-  82%           { rotate: 2deg; }
-  88%           { rotate: 0deg; }
+  0%, 66%, 100% { rotate: 0deg; }
+  72%           { rotate: -3deg; }
+  78%           { rotate: 2deg; }
+  84%           { rotate: 0deg; }
 }
-.sc-plane .headG { transform-origin: 50% 100%; animation: scPonder 7.2s ease-in-out infinite; }
+.sc-plane .mail-flag {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: scFlagPop 6.4s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+@keyframes scFlagPop {
+  0%, 68%, 96%, 100% { rotate: 82deg; }
+  76%, 90%           { rotate: 0deg; }
+}
+.sc-plane .headG { transform-origin: 50% 100%; animation: scPonder 6.4s ease-in-out infinite; }
 
 /* ============================================================
    Light bulb — still clickable
@@ -527,9 +542,58 @@
 }
 .page-scene .scene { width: min(380px, 76%); }
 
+.page-top-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 340px);
+  align-items: center;
+  gap: 28px;
+  padding: 2vh 40px 0;
+}
+.page-top-hero--ruled {
+  margin: 0 40px;
+  padding: 8px 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.page-top-hero--ruled .sec-head {
+  border-top: none;
+  padding-top: 0;
+  margin-bottom: 0;
+}
+.page-top-hero .page-title-row {
+  padding: 0;
+}
+.page-top-hero .sec-head {
+  margin-bottom: 0;
+  padding: 0;
+}
+.page-top-hero .page-scene {
+  padding: 0;
+  justify-content: flex-end;
+}
+.page-top-hero .page-scene .scene {
+  width: min(320px, 100%);
+  margin-top: -22px;
+}
+
 @media (max-width: 820px) {
   .page-scene { padding: 1vh 20px 4vh; }
   .page-scene .scene { width: min(300px, 84%); }
+  .page-top-hero {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 2vh 20px 0;
+  }
+  .page-top-hero--ruled {
+    margin: 0 20px;
+    padding: 22px 0 10px;
+  }
+  .page-top-hero .page-scene {
+    order: -1;
+    justify-content: center;
+  }
+  .page-top-hero .page-scene .scene {
+    width: min(260px, 76%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

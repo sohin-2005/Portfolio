@@ -306,10 +306,6 @@
   /* Elements worth decorating, and how. Missing selectors are
      simply skipped, so one table covers every page.
 
-     The hero name is deliberately absent. Vines climb it during
-     the opening sequence and then leave with it — a permanent
-     wreath there fought the wordmark rather than framing it.
-
      Kept deliberately short. An earlier version seeded growth
      from a dozen selectors and the result was vines on every
      screen of every page, which stops being scenery and starts
@@ -329,17 +325,12 @@
   }
 
   const RULES = [
-    /* home — one beside the thread */
+    /* Anchored growths are strictly checked against text boxes below
+       so no vine ever crosses readable text on any page. */
     { sel: '.works-next',          kind: 'arch',    place: 'around', padX: 70, padY: 56 },
-
-    /* about — the portrait earns one, the opening line one */
     { sel: '.portrait',            kind: 'wreath',  place: 'around', padX: 60, padY: 30 },
     { sel: '.about-body .big',     kind: 'climber', place: 'left',   w: 110 },
-
-    /* contact */
     { sel: '.contact-body .email-link', kind: 'arch', place: 'around', padX: 60, padY: 50 },
-
-    /* playground */
     { sel: '.pg-grid',             kind: 'trailer', place: 'under',  h: 120 },
   ];
 
@@ -347,15 +338,50 @@
   let growths = [];
   let io = null;
   let nearIO = null;
+  let protectedBoxes = [];
+
+  const PROTECT_SEL =
+    'header, footer, nav, h1, h2, h3, h4, p, a, li, figcaption, button, ' +
+    '.label, .micro, .fact-row, .rz-item, .contact-cell, .pr-card, .pg-cell, ' +
+    '.hero-mark, .sec-head, .portrait, .tpl-panel, .tpl-block, .blurb';
+
+  function getProtectedBoxes(pad) {
+    const out = [];
+    const nodes = document.querySelectorAll(PROTECT_SEL);
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (!n.getClientRects || !n.getClientRects().length) continue;
+      const r = n.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      out.push({
+        left: r.left + window.scrollX - pad,
+        top: r.top + window.scrollY - pad,
+        right: r.right + window.scrollX + pad,
+        bottom: r.bottom + window.scrollY + pad,
+      });
+    }
+    return out;
+  }
+
+  function hitsText(box) {
+    const r = box.left + box.w;
+    const b = box.top + box.h;
+    for (let i = 0; i < protectedBoxes.length; i++) {
+      const p = protectedBoxes[i];
+      if (box.left < p.right && r > p.left && box.top < p.bottom && b > p.top) {
+        return true;
+      }
+    }
+    return false;
+  }
 
   /* The readable column is roughly the middle of the page. Growth
-     that strays into it gets dialled back; growth that stays in
-     the margins keeps its full weight. */
+     that strays into it or touches any text element is skipped. */
   function zoneOf(box, docW) {
     const readL = docW * 0.16;
     const readR = docW * 0.84;
     const overlaps = box.left + box.w > readL && box.left < readR;
-    return overlaps ? 'fl-overlap' : 'fl-margin';
+    return (overlaps || hitsText(box)) ? 'fl-overlap' : 'fl-margin';
   }
 
   function makeGrowth(kind, box, seed, flip) {
@@ -364,7 +390,11 @@
     const gen = set[kind] || set.sprig;
     if (!gen) return;
 
+    /* Never place a vine over any text or header/footer element */
+    if (hitsText(box)) return;
+
     const zone = zoneOf(box, document.documentElement.clientWidth || 1);
+    if (zone === 'fl-overlap') return;
     const host = document.createElement('div');
     host.className = 'fl ' + zone + (flip ? ' fl-flip' : '');
     host.style.left = Math.round(box.left) + 'px';
@@ -409,16 +439,25 @@
     const docH = Math.max(document.documentElement.scrollHeight, window.innerHeight);
     layer.style.height = docH + 'px';
 
+    protectedBoxes = getProtectedBoxes(22);
+
     const vh = window.innerHeight || 800;
     const narrow = docW < 820;
-    const edgeW = narrow ? 92 : Math.min(230, docW * 0.17);
+    const edgeW = narrow ? 56 : Math.min(180, docW * 0.13);
+
+    /* Eco growth starts after the hero illustration on the home page. */
+    const heroScene = mode === 'eco' && document.querySelector('.hero ~ .bottom');
+    const boundary = heroScene || document.querySelector('header');
+    const clearance = heroScene ? 48 : 24;
+    const startY = boundary
+      ? Math.max(0, Math.round(boundary.getBoundingClientRect().bottom + window.scrollY + clearance))
+      : 100;
 
     /* --- growth marching down both edges ---
-       Spaced under a screen apart, so scrolling keeps turning up
-       new plants rather than the same four corners. */
+       Spaced under a screen apart, strictly in clean margins. */
     const step = vh * (narrow ? 0.85 : 0.6);
     let slot = 0;
-    for (let y = -40; y < docH - 60; y += step, slot++) {
+    for (let y = startY; y < docH - 60; y += step, slot++) {
       const r = rng(Math.round(y) * 2654435761 + 7);
       const sides = slot % 2 === 0 ? ['left', 'right'] : [slot % 4 === 1 ? 'right' : 'left'];
       sides.forEach((side, si) => {

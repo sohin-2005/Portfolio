@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/timeline.css">
 <link rel="stylesheet" href="css/constellation.css">
 <link rel="stylesheet" href="css/scenes.css">
+<link rel="stylesheet" href="css/scenes-extra.css">
 <link rel="stylesheet" href="css/dash.css">
 <link rel="stylesheet" href="css/route.css">
 <link rel="stylesheet" href="css/intro.css">
@@ -22,6 +23,8 @@
 <link rel="stylesheet" href="css/flora.css">
 <script src="js/theme.js"></script>
 <script src="js/leaves.js"></script>
+<script src="js/site-config.js"></script>
+<script src="js/template-apply.js"></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body data-page="home">
@@ -39,14 +42,6 @@
   <button class="intro-skip" type="button">Skip intro</button>
 </div>
 
-<!-- the map: one hairline per destination, named on approach -->
-<nav class="rail" aria-label="Sections">
-  <a class="rail-link rail-out" href="projects.html"><span class="rail-tick"></span><span class="rail-name">Projects</span></a>
-  <a class="rail-link rail-out" href="about.html"><span class="rail-tick"></span><span class="rail-name">About</span></a>
-  <a class="rail-link rail-out" href="playground.html"><span class="rail-tick"></span><span class="rail-name">Playground</span></a>
-  <a class="rail-link rail-out" href="contact.html"><span class="rail-tick"></span><span class="rail-name">Contact</span></a>
-</nav>
-
 <header class="home-header" id="top">
   <div class="header-left">
     <span class="asterisk" aria-hidden="true">✳</span>
@@ -60,7 +55,6 @@
 <section class="hero" aria-label="Sohin Santhosh">
   <div class="hero-stage" id="heroStage">
     <div class="hero-tilt" id="heroTilt">
-
       <!-- ============================================================
            The wordmark
 
@@ -128,35 +122,37 @@
           <circle class="hero-nib" cx="0" cy="0" r="46" transform="translate(-9999 -9999)"/>
         </svg>
     </div>
+    <p class="hero-sub">Just an <s>extra</s>ordinary engineer</p>
   </div>
 </section>
 
 <nav class="main-nav" aria-label="Primary">
   <a class="nav-item" href="projects.html">
-    <span class="micro">01</span><span class="name">Projects</span>
+    <span class="name">Projects</span>
   </a>
   <a class="nav-item" href="about.html">
-    <span class="micro">02</span><span class="name">About</span>
+    <span class="name">About</span>
   </a>
   <a class="nav-item" href="playground.html">
-    <span class="micro">03</span><span class="name">Playground</span>
+    <span class="name">Playground</span>
   </a>
   <a class="nav-item" href="contact.html">
-    <span class="micro">04</span><span class="name">Contact</span>
+    <span class="name">Contact</span>
+  </a>
+  <a class="nav-item" href="template.html">
+    <span class="name">Use this template</span>
   </a>
 </nav>
 
 <section class="bottom">
   <div class="blurb">
-    <p>Computer science undergrad &amp; full-stack developer from Kochi, India.</p>
+    <p>Turning late-night curiosity into things people actually enjoy using.</p>
   </div>
   <div class="illus" data-scene="desk" data-intro-stop="5"></div>
   <div class="blurb">
-    <p>Curious about machine learning, data analytics and fintech — building beautiful digital experiences.</p>
+    <p>Always building from rough idea to finished product, sweating the tiny details.</p>
   </div>
 </section>
-
-<p class="caption">Just an ordinary engineer. From code with love. <span class="scroll-hint">↓ keep scrolling</span></p>
 
 <main id="page" class="page">
 
@@ -171,16 +167,16 @@
 <section class="sec reveal" id="orbit" data-section aria-labelledby="orbitTitle">
   <div class="sec-head">
     <span class="sec-num micro">01</span>
-    <h2 class="sec-title" id="orbitTitle">What I build with</h2>
-    <p class="sec-note">The stack in orbit — every tool on a ring of its own, turning at its own rate.</p>
+    <h2 class="sec-title sec-title-upright" id="orbitTitle">What I build with</h2>
   </div>
 
   <!-- orbits are built by js/constellation.js -->
-  <div class="cn" id="cn">
+  <div class="cn cn-with-figure" id="cn">
+    <div class="scx-side scx-orbit-side" data-side-scene="think" aria-hidden="true"></div>
     <div class="cn-sky" id="cnSky">
       <div class="cn-hub" aria-hidden="true"><span></span></div>
       <canvas class="cn-links" aria-hidden="true"></canvas>
-      <div class="cn-readout" id="cnReadout">
+      <div class="cn-readout" id="cnReadout" aria-hidden="true">
         <span class="cn-readout-name"></span>
         <span class="cn-readout-kind"></span>
       </div>
@@ -188,35 +184,53 @@
   </div>
 </section>
 
-<!-- ============================================================
-     02 — Projects
-
-     The thread: a curved, hand-inked line that draws itself as
-     you scroll, with one checkpoint per project. Clicking a
-     checkpoint opens a small card beside it — a shot, a name, a
-     line, and a way through.
-
-     Deliberately a teaser. The whole rail of projects is at
-     projects.html and each project has its own page at
-     project.html?p=<slug>. Built by js/timeline.js; everything
-     below is the empty stage it draws into.
-     ============================================================ -->
 <section class="sec sec-bleed reveal" id="works" data-section aria-labelledby="worksTitle">
-  <div class="sec-head">
-    <span class="sec-num micro">02</span>
-    <h2 class="sec-title" id="worksTitle">Projects</h2>
-    <p class="sec-note">One thread, a checkpoint each. Pick one to see what it is, then open it in full.</p>
+  <div class="sec-head sec-head-single">
+    <h2 class="sec-title sec-title-upright" id="worksTitle">Projects</h2>
   </div>
 
   <div class="tl" id="tl">
-    <div class="tl-plot"></div>
-    <div class="tl-card" aria-hidden="true"></div>
+    <div class="tl-stage">
+      <button class="tl-replay" type="button" aria-label="Replay throne animation" title="Replay throne animation" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7.5 7.5 0 1 1 1.8 7.1M5 5v5h5"/></svg>
+      </button>
+      <div class="tl-plot"></div>
+      <section class="tl-monitor" id="tlMonitor" aria-label="Project monitor">
+        <div class="tl-monitor-header">
+          <span>Project monitor</span>
+          <span class="tl-monitor-lamps" aria-hidden="true"><i></i><i></i></span>
+        </div>
+        <div class="tl-monitor-screen">
+          <svg class="tl-monitor-graph" viewBox="0 0 420 88" preserveAspectRatio="none" aria-hidden="true">
+            <defs><pattern id="tl-monitor-grid" width="21" height="14" patternUnits="userSpaceOnUse"><path d="M21 0H0V14"/></pattern></defs>
+            <rect width="420" height="88" fill="url(#tl-monitor-grid)"/>
+            <g class="tl-monitor-trace">
+              <path class="tl-monitor-line" d="M7 47C48 49 80 37 122 43S208 48 250 43S328 38 413 44"/>
+              <path class="tl-monitor-branches" d="M45 45C82 40 99 25 112 11 M91 41C127 48 153 70 183 75 M164 46C211 44 239 27 252 11 M246 44C285 43 302 65 346 73 M318 41C359 38 380 21 398 12"/>
+            </g>
+            <g class="tl-monitor-mark" transform="translate(324 10)">
+              <rect width="90" height="68" rx="3"/>
+              <path class="tl-monitor-drawing"/>
+            </g>
+          </svg>
+          <div class="tl-monitor-readout" aria-live="polite">
+            <p class="tl-monitor-status">Gathering strands</p>
+            <div class="tl-monitor-record" hidden>
+              <h3 class="tl-monitor-name"></h3>
+              <p class="tl-monitor-detail"></p>
+              <a class="tl-monitor-link" hidden>Open project <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+        <button class="tl-monitor-close" type="button" aria-label="Clear project selection" title="Clear project selection" hidden>×</button>
+      </section>
+    </div>
   </div>
 
   <div class="works-foot">
     <a class="works-next" href="projects.html">
       <span class="micro">All of them</span>
-      <span class="works-next-name">Projects</span>
+      <span class="works-next-name sec-title-upright">Projects</span>
       <span class="works-next-arr" aria-hidden="true">→</span>
     </a>
   </div>
@@ -238,8 +252,10 @@
 <script src="js/router.js"></script>
 <script src="js/main.js"></script>
 <script src="js/scenes.js"></script>
-<script src="js/cursor.js"></script>
+<script src="js/scene-tour.js"></script>
+<script src="js/scenes-extra.js"></script>
 <script src="js/projects-data.js"></script>
+<script src="js/project-throne.js"></script>
 <script src="js/timeline.js"></script>
 <script src="js/tech.js"></script>
 <script src="js/constellation.js"></script>
