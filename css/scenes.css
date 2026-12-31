@@ -444,11 +444,15 @@
    ============================================================ */
 .sc-juggle .jb,
 .sc-juggle .j-body,
-.sc-juggle .j-head {
+.sc-juggle .j-head,
+.sc-juggle .j-pupil-l,
+.sc-juggle .j-pupil-r {
   will-change: transform;
+  transform-box: view-box;
 }
 .sc-juggle .j-head circle[fill] {
-  animation: none;
+  animation: none !important;
+  transform-box: view-box;
 }
 
 /* ============================================================
@@ -593,6 +597,7 @@
   }
   .page-top-hero .page-scene .scene {
     width: min(260px, 76%);
+    margin-top: 0;
   }
 }
 

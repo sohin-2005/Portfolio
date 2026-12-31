@@ -274,7 +274,7 @@
 
     /* --- Playground --- */
     juggle: {
-      vb: '0 -12 430 332',
+      vb: '0 -26 430 340',
       label: 'Sohin smoothly juggling three geometric shapes beside his cat',
       acts: [{ name: 'play', ms: 6400 }],
       svg:
@@ -282,7 +282,7 @@
         cat(152) +
         '<g class="juggle-rig" transform="translate(206,284)">' +
           '<g class="j-body">' +
-            // legs
+            // legs (planted firmly on the floor)
             '<g class="j-legs">' +
               S('M-6 -108 L-8 -6', W1) + S('M-15 -4 h17', W1) +
               S('M6 -108 L8 -6', W1) + S('M-1 -4 h17', W1) +
@@ -290,23 +290,23 @@
             // torso & neck
             S('M-15 -168 Q-18 -138 -15 -110 Q0 -103 15 -110 Q18 -138 15 -168 Q0 -175 -15 -168 Z', W1) +
             S('M0 -179 V-172', W2) +
-            // head (rotates gently tracking the peak)
+            // head (gentle tilt around neck base + live pupil tracking)
             '<g class="headG j-head">' +
               C(0, -196, 17, W1) +
               S('M-14 -207 Q0 -217 14 -207', W2) +
               C(-6.5, -197, 5.4, W3) + C(7.5, -197, 5.4, W3) + S('M-1.1 -197 h1.6', W3) +
-              Dot(-6.5, -197, 1.5) + Dot(7.5, -197, 1.5) +
+              Dot(-6.5, -197, 1.5, 'j-pupil-l') + Dot(7.5, -197, 1.5, 'j-pupil-r') +
             '</g>' +
-            // IK arms (updated every frame by JS)
+            // IK arms (drawn in front of torso, elbows hang naturally down-outward)
             '<path class="j-arm-l" fill="none" stroke="' + INK + '" stroke-width="' + W2 + '" stroke-linecap="round" stroke-linejoin="round"/>' +
             '<path class="j-arm-r" fill="none" stroke="' + INK + '" stroke-width="' + W2 + '" stroke-linecap="round" stroke-linejoin="round"/>' +
             '<circle class="j-hand-l" r="4.6" fill="var(--bg,#fff)" stroke="' + INK + '" stroke-width="' + W3 + '"/>' +
             '<circle class="j-hand-r" r="4.6" fill="var(--bg,#fff)" stroke="' + INK + '" stroke-width="' + W3 + '"/>' +
           '</g>' +
-          // 3 shapes in local rig coords (0,0 = feet between ankles)
-          '<g class="jb j-b0">' + C(0, 0, 10, W1) + '</g>' +
-          '<g class="jb j-b1">' + R(-9, -9, 18, 18, 4, W1) + '</g>' +
-          '<g class="jb j-b2">' + S('M0 -11 l11 20 h-22 Z', W1) + '</g>' +
+          // 3 shapes with clean opaque paper fill so lines never tangle through them
+          '<g class="jb j-b0"><circle cx="0" cy="0" r="10" fill="var(--bg,#fff)" stroke="' + INK + '" stroke-width="' + W1 + '"/></g>' +
+          '<g class="jb j-b1"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="var(--bg,#fff)" stroke="' + INK + '" stroke-width="' + W1 + '" stroke-linejoin="round"/></g>' +
+          '<g class="jb j-b2"><path d="M0 -11 l11 20 h-22 Z" fill="var(--bg,#fff)" stroke="' + INK + '" stroke-width="' + W1 + '" stroke-linecap="round" stroke-linejoin="round"/></g>' +
         '</g>',
     },
 
@@ -363,6 +363,8 @@
     if (key === 'juggle') {
       const body = svg.querySelector('.j-body');
       const head = svg.querySelector('.j-head');
+      const pupilL = svg.querySelector('.j-pupil-l');
+      const pupilR = svg.querySelector('.j-pupil-r');
       const armL = svg.querySelector('.j-arm-l');
       const armR = svg.querySelector('.j-arm-r');
       const handL = svg.querySelector('.j-hand-l');
@@ -373,123 +375,133 @@
         svg.querySelector('.j-b2'),
       ];
 
-      const BEAT = 0.54;             // seconds between catches
-      const DWELL = 0.62;            // fraction of a beat spent carrying ball in hand
-      const HAND_PERIOD = 2 * BEAT;  // each hand throws every 2 beats
+      const BEAT = 0.56;             // seconds between catches
+      const DWELL = 0.5;             // half-cycle: outer catch -> dip -> inner throw
+      const HAND_PERIOD = 2 * BEAT;  // each hand cycles every 2 beats
       const CYCLE = 6 * BEAT;        // ball returns to same hand after 6 beats
-      const L1 = 36, L2 = 36;        // upper arm & forearm lengths
       const SL = [-14, -164];        // left shoulder
       const SR = [14, -164];         // right shoulder
-      const CL = [-50, -136];        // left hand orbit center
-      const CR = [50, -136];         // right hand orbit center
-      const RX = 15, RY = 12;        // smooth hand scoop ellipse
-      const PEAK_Y = -268;           // apex well above crown (-213)
+      const CL = [-46, -130];        // left hand orbit center
+      const CR = [46, -130];         // right hand orbit center
+      const RX = 11, RY = 10;        // natural cascade scoop ellipse (always outside torso)
+      const BALL_LIFT = 11;          // ball cradled cleanly above palm center
+      const PEAK_Y = -270;           // apex cleanly above crown (-213)
 
-      // Smooth hand position: catch outside -> dip down -> throw inside -> arc back
+      // theta = 0: outer catch (moving down)
+      // theta = pi/2: bottom of scoop (cushioning)
+      // theta = pi: inner throw (moving up)
+      // theta = 3pi/2: returning outside
       function handAt(side, phase) {
-        const theta = ((phase % 1) + 1) % 1 * Math.PI * 2;
+        const theta = (((phase % 1) + 1) % 1) * Math.PI * 2;
         const c = side === 0 ? CL : CR;
-        const s = side === 0 ? -1 : 1;
+        const outSign = side === 0 ? -1 : 1;
         return [
-          c[0] - s * RX * Math.cos(theta),
-          c[1] - RY * Math.sin(theta),
+          c[0] + outSign * RX * Math.cos(theta),
+          c[1] + RY * Math.sin(theta),
         ];
       }
 
-      // 2-bone elbow IK bending naturally outward-down
-      function solveElbow(sh, hand, bendSign) {
-        const dx = hand[0] - sh[0];
-        const dy = hand[1] - sh[1];
-        const raw = Math.hypot(dx, dy) || 1;
-        const d = Math.max(Math.abs(L1 - L2) + 2, Math.min(L1 + L2 - 1, raw));
-        const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
-        const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-        const mx = sh[0] + (dx / raw) * a;
-        const my = sh[1] + (dy / raw) * a;
-        const nx = (-dy / raw) * bendSign;
-        const ny = (dx / raw) * bendSign;
-        return [mx + nx * h, my + ny * h];
+      // Natural foreshortened elbow beside the waist: stays cleanly outside
+      // the torso (no chest-crossing V-kinks) while tracking the hand smoothly.
+      function elbowFor(side, hand) {
+        const c = side === 0 ? CL : CR;
+        const s = side === 0 ? -1 : 1;
+        return [
+          s * 23 + (hand[0] - c[0]) * 0.24,
+          -133 + (hand[1] - c[1]) * 0.34,
+        ];
       }
 
+      let smoothLookX = 0;
+      let smoothLookY = -1.2;
+
       function renderJuggle(sec) {
-        // Left hand catches at phase 0.5 (outer), throws at phase 0.5 + DWELL/2
-        const catchPhase = 0.5;
-        const pL = (sec / HAND_PERIOD + catchPhase) % 1;
-        const pR = ((sec - BEAT) / HAND_PERIOD + catchPhase) % 1;
+        // Left catches at bt = 0 (phase = 0), throws at bt = BEAT (phase = 0.5)
+        // Right is exactly half a cycle out of phase (catches at BEAT, throws at 2*BEAT)
+        const pL = sec / HAND_PERIOD;
+        const pR = (sec - BEAT) / HAND_PERIOD;
         const hL = handAt(0, pL);
         const hR = handAt(1, pR);
 
-        // Subtle knee/body dip peaking right after each catch
-        const dipL = Math.max(0, Math.sin(Math.max(0, pL - 0.5) * Math.PI * 2));
-        const dipR = Math.max(0, Math.sin(Math.max(0, pR - 0.5) * Math.PI * 2));
-        const bob = (dipL + dipR) * 2.4;
+        // Gentle rhythmic knee/body bob peaking softly on each scoop
+        const sL = Math.max(0, Math.sin((((pL % 1) + 1) % 1) * Math.PI));
+        const sR = Math.max(0, Math.sin((((pR % 1) + 1) % 1) * Math.PI));
+        const bob = (sL + sR) * 1.4;
 
-        const shL = [SL[0], SL[1]];
-        const shR = [SR[0], SR[1]];
-        const adjHL = [hL[0], hL[1] - bob];
-        const adjHR = [hR[0], hR[1] - bob];
-        const elL = solveElbow(shL, adjHL, -1);
-        const elR = solveElbow(shR, adjHR, 1);
+        const elL = elbowFor(0, hL);
+        const elR = elbowFor(1, hR);
 
         body.setAttribute('transform', 'translate(0 ' + bob.toFixed(2) + ')');
-        armL.setAttribute('d', 'M' + shL[0] + ' ' + shL[1] + ' L' + elL[0].toFixed(1) + ' ' + elL[1].toFixed(1) + ' L' + adjHL[0].toFixed(1) + ' ' + adjHL[1].toFixed(1));
-        armR.setAttribute('d', 'M' + shR[0] + ' ' + shR[1] + ' L' + elR[0].toFixed(1) + ' ' + elR[1].toFixed(1) + ' L' + adjHR[0].toFixed(1) + ' ' + adjHR[1].toFixed(1));
-        handL.setAttribute('cx', adjHL[0].toFixed(1));
-        handL.setAttribute('cy', adjHL[1].toFixed(1));
-        handR.setAttribute('cx', adjHR[0].toFixed(1));
-        handR.setAttribute('cy', adjHR[1].toFixed(1));
+        armL.setAttribute('d', 'M' + SL[0] + ' ' + SL[1] + ' Q' + elL[0].toFixed(1) + ' ' + elL[1].toFixed(1) + ' ' + hL[0].toFixed(1) + ' ' + hL[1].toFixed(1));
+        armR.setAttribute('d', 'M' + SR[0] + ' ' + SR[1] + ' Q' + elR[0].toFixed(1) + ' ' + elR[1].toFixed(1) + ' ' + hR[0].toFixed(1) + ' ' + hR[1].toFixed(1));
+        handL.setAttribute('cx', hL[0].toFixed(1));
+        handL.setAttribute('cy', hL[1].toFixed(1));
+        handR.setAttribute('cx', hR[0].toFixed(1));
+        handR.setAttribute('cy', hR[1].toFixed(1));
 
-        // Exact throw & catch positions for parabolic flight
-        const dwellPhase = DWELL / 2;
-        const flightTime = 3 * BEAT - DWELL * BEAT;
-        const throwL = handAt(0, catchPhase + dwellPhase);
-        const throwR = handAt(1, catchPhase + dwellPhase);
-        const catchL = handAt(0, catchPhase);
-        const catchR = handAt(1, catchPhase);
+        // Exact throw (phase 0.5) and catch (phase 0) world points (including body bob)
+        const dwellTime = DWELL * HAND_PERIOD; // = BEAT
+        const flightTime = 3 * BEAT - dwellTime; // = 2 * BEAT
+        const throwL = handAt(0, 0.5);
+        const throwR = handAt(1, 0.5);
+        const catchL = handAt(0, 0);
+        const catchR = handAt(1, 0);
 
-        let lookX = 0;
-        let airCount = 0;
+        let topBallX = 0;
+        let topBallY = 999;
 
         balls.forEach((el, idx) => {
-          const bt = (((sec - idx * BEAT) % CYCLE) + CYCLE) % CYCLE;
+          const bt = (((sec - idx * 2 * BEAT) % CYCLE) + CYCLE) % CYCLE;
           let x, y;
-          if (bt < DWELL * BEAT) {
-            // carried smoothly inside left hand
-            const hp = catchPhase + (bt / HAND_PERIOD);
+          if (bt < dwellTime) {
+            // carried inside left hand, following its downward cushion -> upward throw
+            const hp = bt / HAND_PERIOD;
             [x, y] = handAt(0, hp);
-            y -= 8;
+            y = y - BALL_LIFT + bob;
           } else if (bt < 3 * BEAT) {
             // parabolic flight L -> R (high overhead clearance)
-            const u = (bt - DWELL * BEAT) / flightTime;
+            const u = (bt - dwellTime) / flightTime;
             x = throwL[0] + (catchR[0] - throwL[0]) * u;
-            const linY = (throwL[1] - 8) + ((catchR[1] - 8) - (throwL[1] - 8)) * u;
-            const arc = (linY - PEAK_Y) * Math.pow(4 * u * (1 - u), 0.72);
+            const y0 = throwL[1] - BALL_LIFT + bob;
+            const y1 = catchR[1] - BALL_LIFT + bob;
+            const linY = y0 + (y1 - y0) * u;
+            const arc = (linY - PEAK_Y) * 4 * u * (1 - u);
             y = linY - arc;
-            lookX += x;
-            airCount++;
-          } else if (bt < 3 * BEAT + DWELL * BEAT) {
-            // carried smoothly inside right hand
-            const hp = catchPhase + ((bt - 3 * BEAT) / HAND_PERIOD);
+            if (y < topBallY) { topBallY = y; topBallX = x; }
+          } else if (bt < 3 * BEAT + dwellTime) {
+            // carried inside right hand
+            const hp = (bt - 3 * BEAT) / HAND_PERIOD;
             [x, y] = handAt(1, hp);
-            y -= 8;
+            y = y - BALL_LIFT + bob;
           } else {
             // parabolic flight R -> L (high overhead clearance)
-            const u = (bt - (3 * BEAT + DWELL * BEAT)) / flightTime;
+            const u = (bt - (3 * BEAT + dwellTime)) / flightTime;
             x = throwR[0] + (catchL[0] - throwR[0]) * u;
-            const linY = (throwR[1] - 8) + ((catchL[1] - 8) - (throwR[1] - 8)) * u;
-            const arc = (linY - PEAK_Y) * Math.pow(4 * u * (1 - u), 0.72);
+            const y0 = throwR[1] - BALL_LIFT + bob;
+            const y1 = catchL[1] - BALL_LIFT + bob;
+            const linY = y0 + (y1 - y0) * u;
+            const arc = (linY - PEAK_Y) * 4 * u * (1 - u);
             y = linY - arc;
-            lookX += x;
-            airCount++;
+            if (y < topBallY) { topBallY = y; topBallX = x; }
           }
 
-          const spin = (sec * (idx === 1 ? -135 : 110) + idx * 55) % 360;
+          const spin = (sec * (idx === 1 ? -115 : 95) + idx * 55) % 360;
           el.setAttribute('transform', 'translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') rotate(' + spin.toFixed(1) + ')');
         });
 
-        const avgX = airCount ? lookX / airCount : 0;
-        const tilt = Math.max(-7, Math.min(7, avgX * 0.14));
-        head.setAttribute('transform', 'rotate(' + tilt.toFixed(2) + ' 0 -179)');
+        // Smooth eye & gentle head tracking toward the highest ball overhead
+        const targetX = topBallY < 0 ? Math.max(-2.1, Math.min(2.1, topBallX * 0.055)) : 0;
+        const targetY = topBallY < 0 ? Math.max(-2.1, Math.min(-0.4, (topBallY + 196) * 0.025)) : -1.1;
+        smoothLookX += (targetX - smoothLookX) * 0.12;
+        smoothLookY += (targetY - smoothLookY) * 0.12;
+
+        const tilt = smoothLookX * 1.4; // subtle ±3 deg natural head follow
+        head.setAttribute('transform', 'rotate(' + tilt.toFixed(2) + ' 0 -175)');
+        if (pupilL && pupilR) {
+          const pTx = 'translate(' + smoothLookX.toFixed(2) + ' ' + smoothLookY.toFixed(2) + ')';
+          pupilL.setAttribute('transform', pTx);
+          pupilR.setAttribute('transform', pTx);
+        }
       }
 
       if (REDUCED) {

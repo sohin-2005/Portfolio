@@ -289,10 +289,8 @@
 }
 @media (max-width: 820px) {
   .about-body { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 820px) {
-  .portrait-disc { width: 140px; height: 140px; }
+  .portrait { justify-self: center; margin-top: 12px; }
+  .portrait-disc { width: 150px; height: 150px; }
   .portrait-orbit text { font-size: 9px; letter-spacing: 0.26em; }
   .stack-grid { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); gap: 8px; }
   .tech { padding: 16px 8px 13px; gap: 9px; }

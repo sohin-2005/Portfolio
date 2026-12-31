@@ -14,6 +14,14 @@
 @media (max-width: 920px) {
   .tpl-wrap { grid-template-columns: 1fr; }
 }
+@media (max-width: 640px) {
+  .tpl-block-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .tpl-row-actions { grid-template-columns: 1fr; }
+}
 
 .tpl-blocks {
   display: flex;

@@ -36,6 +36,193 @@
     return (getComputedStyle(document.documentElement).getPropertyValue('--ink-rgb') || '17, 17, 17').trim();
   }
 
+  function isTypingTarget(e) {
+    const t = e && e.target;
+    if (!t) return false;
+    const tag = (t.tagName || '').toLowerCase();
+    return tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable;
+  }
+
+  /* ---------- Player names & per-game high-score leaderboards ---------- */
+  const PLAYER_KEY = 'sohin-pg-player';
+  const BOARDS_KEY = 'sohin-pg-boards-v1';
+  const GAME_META = {
+    flappy:  { legacyKey: 'sohin-flappy-best',  unit: 'pts',   lower: false },
+    snake:   { legacyKey: 'sohin-snake-best',   unit: 'pts',   lower: false },
+    breaker: { legacyKey: 'sohin-breaker-best', unit: 'pts',   lower: false },
+    stack:   { legacyKey: 'sohin-stack-best',   unit: 'fl',    lower: false },
+    runner:  { legacyKey: 'sohin-runner-best',  unit: 'pts',   lower: false },
+    pairs:   { legacyKey: 'sohin-pairs-best',   unit: 'moves', lower: true  },
+  };
+
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function cleanPlayerName(raw) {
+    const s = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    return s || 'Guest';
+  }
+
+  function getStoredPlayerRaw() {
+    try { return localStorage.getItem(PLAYER_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function getPlayerName() {
+    return cleanPlayerName(getStoredPlayerRaw());
+  }
+
+  function setPlayerName(raw) {
+    const v = String(raw || '').replace(/\s+/g, ' ').slice(0, 20);
+    try { localStorage.setItem(PLAYER_KEY, v.trim()); } catch (e) { /* private mode */ }
+    return cleanPlayerName(v);
+  }
+
+  function loadBoards() {
+    let data = null;
+    try {
+      const raw = localStorage.getItem(BOARDS_KEY);
+      if (raw) data = JSON.parse(raw);
+    } catch (e) { /* ignore */ }
+    if (!data || typeof data !== 'object') {
+      data = {};
+      const cfg = window.__ACTIVE_SITE_CONFIG || window.__SITE_CONFIG || {};
+      const ownerLabel = cleanPlayerName((cfg.wordmark || cfg.name || 'Sohin').split(/\s+/)[0]);
+      Object.keys(GAME_META).forEach((gid) => {
+        const meta = GAME_META[gid];
+        data[gid] = {};
+        try {
+          const old = parseInt(localStorage.getItem(meta.legacyKey) || '0', 10) || 0;
+          if (old > 0) data[gid][ownerLabel] = old;
+        } catch (e) { /* ignore */ }
+      });
+      saveBoards(data);
+    }
+    return data;
+  }
+
+  function saveBoards(data) {
+    try { localStorage.setItem(BOARDS_KEY, JSON.stringify(data)); } catch (e) { /* private mode */ }
+  }
+
+  function getBoardEntries(gameId) {
+    const meta = GAME_META[gameId] || { lower: false };
+    const boards = loadBoards();
+    const map = boards[gameId] || {};
+    const entries = Object.keys(map)
+      .map((name) => ({ name: name, score: Number(map[name]) || 0 }))
+      .filter((item) => item.score > 0);
+    entries.sort((a, b) => meta.lower ? a.score - b.score : b.score - a.score);
+    return entries;
+  }
+
+  function getPlayerBest(gameId, player) {
+    const who = cleanPlayerName(player || getPlayerName());
+    const boards = loadBoards();
+    const map = boards[gameId] || {};
+    return Number(map[who]) || 0;
+  }
+
+  function recordScore(gameId, rawScore) {
+    const meta = GAME_META[gameId];
+    if (!meta) return { isNewBest: false, best: 0 };
+    const score = Math.floor(Number(rawScore) || 0);
+    const player = getPlayerName();
+    const boards = loadBoards();
+    if (!boards[gameId]) boards[gameId] = {};
+    const prev = Number(boards[gameId][player]) || 0;
+    let isNewBest = false;
+    if (score > 0) {
+      if (!prev || (meta.lower ? score < prev : score > prev)) {
+        boards[gameId][player] = score;
+        saveBoards(boards);
+        isNewBest = true;
+      }
+      // keep legacy single-best key in sync with overall best
+      const entries = getBoardEntries(gameId);
+      if (entries.length) {
+        try { localStorage.setItem(meta.legacyKey, String(entries[0].score)); } catch (e) { /* ignore */ }
+      }
+    }
+    return { isNewBest: isNewBest, best: Number(boards[gameId][player]) || 0, player: player };
+  }
+
+  function mountLeaderboard(rail, gameId, onPlayerChange) {
+    if (!rail) return { refresh: function () {}, getPlayer: getPlayerName, getBest: function () { return 0; } };
+    const meta = GAME_META[gameId] || { unit: 'pts', lower: false };
+    const id = 'pgPlayer_' + gameId;
+
+    const playerBox = el(
+      '<div class="pg-player">' +
+        '<label for="' + id + '">Player Name <span>saved</span></label>' +
+        '<input id="' + id + '" type="text" maxlength="20" placeholder="Enter your name" autocomplete="off" spellcheck="false">' +
+      '</div>'
+    );
+    const boardBox = el(
+      '<div class="pg-board">' +
+        '<div class="pg-board-head">Leaderboard <span class="pg-board-sub"></span></div>' +
+        '<ol class="pg-board-list"></ol>' +
+      '</div>'
+    );
+
+    const anchor = rail.querySelector('.pg-btn-row');
+    if (anchor) rail.insertBefore(playerBox, anchor);
+    else rail.appendChild(playerBox);
+    rail.appendChild(boardBox);
+
+    const input = playerBox.querySelector('input');
+    const subEl = boardBox.querySelector('.pg-board-sub');
+    const listEl = boardBox.querySelector('.pg-board-list');
+    input.value = getStoredPlayerRaw();
+
+    function refresh() {
+      const me = getPlayerName().toLowerCase();
+      const entries = getBoardEntries(gameId).slice(0, 8);
+      subEl.textContent = entries.length ? entries.length + (entries.length === 1 ? ' player' : ' players') : meta.lower ? 'fewest moves' : 'high score';
+      if (!entries.length) {
+        listEl.innerHTML = '<li class="pg-board-empty">No scores yet — play a round</li>';
+        return;
+      }
+      listEl.innerHTML = entries.map((e, i) => {
+        const isMe = e.name.toLowerCase() === me;
+        const rank = String(i + 1).padStart(2, '0');
+        return (
+          '<li class="pg-board-row' + (isMe ? ' is-me' : '') + '">' +
+            '<span class="pg-board-rank">' + rank + '</span>' +
+            '<span class="pg-board-name">' + escHtml(e.name) + '</span>' +
+            '<span class="pg-board-score">' + e.score + ' ' + meta.unit + '</span>' +
+          '</li>'
+        );
+      }).join('');
+    }
+
+    input.addEventListener('input', () => {
+      setPlayerName(input.value);
+      refresh();
+      if (onPlayerChange) onPlayerChange(getPlayerName(), getPlayerBest(gameId));
+    });
+    input.addEventListener('keydown', (e) => {
+      e.stopPropagation();
+      if (e.key === 'Enter') input.blur();
+    });
+
+    refresh();
+    return {
+      refresh: refresh,
+      getPlayer: getPlayerName,
+      getBest: function () { return getPlayerBest(gameId); },
+      submit: function (score) {
+        const res = recordScore(gameId, score);
+        refresh();
+        return res;
+      },
+    };
+  }
+
   /* ============================================================
      1. PAPER BIRD — Flappy Bird in ink
      ============================================================ */
@@ -54,8 +241,9 @@
     const canvas = stage.querySelector('canvas');
     let { w, h, ctx } = fitCanvas(canvas);
     let raf = 0, last = 0, bobT = 0;
-    let best = 0;
-    try { best = parseInt(localStorage.getItem('sohin-flappy-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
+    const lb = mountLeaderboard(stage.querySelector('.pg-rail'), 'flappy', (p, b) => { best = b; });
+    let best = lb.getBest();
+    let newBest = false;
 
     const G = {
       state: 'ready', // ready | play | over
@@ -82,6 +270,7 @@
     }
     function start() {
       reset();
+      newBest = false;
       G.state = 'play';
       G.vy = -345;
       stage.querySelector('#fbStart').textContent = 'Restart';
@@ -92,11 +281,11 @@
     }
 
     function die() {
+      if (G.state === 'over') return;
       G.state = 'over';
-      if (G.score > best) {
-        best = G.score;
-        try { localStorage.setItem('sohin-flappy-best', String(best)); } catch (e) { /* private mode */ }
-      }
+      const r = lb.submit(G.score);
+      best = r.best;
+      newBest = r.isNewBest;
     }
 
     function spawnPipe() {
@@ -109,6 +298,7 @@
     stage.querySelector('#fbStart').addEventListener('click', start);
     canvas.addEventListener('pointerdown', flap);
     function onKey(e) {
+      if (isTypingTarget(e)) return;
       if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); flap(); }
     }
     document.addEventListener('keydown', onKey);
@@ -229,11 +419,11 @@
         ctx.fillText(G.state === 'ready' ? 'tap or press space to fly' : 'score — ' + G.score, w / 2, h / 2 - 12);
         ctx.font = '700 11px Manrope, sans-serif';
         ctx.fillStyle = 'rgba(' + ink + ',0.55)';
-        ctx.fillText(G.state === 'ready' ? 'thread the ink gates' : 'tap to fly again', w / 2, h / 2 + 16);
+        ctx.fillText(G.state === 'ready' ? 'thread the ink gates' : (newBest ? 'new personal best! · tap to fly again' : 'tap to fly again'), w / 2, h / 2 + 16);
         ctx.textAlign = 'left';
       }
 
-      stage.querySelector('#fbStat').textContent = 'score ' + G.score + ' · best ' + best;
+      stage.querySelector('#fbStat').textContent = lb.getPlayer() + ' · score ' + G.score + ' · best ' + best;
     }
 
     function loop(now) {
@@ -271,8 +461,9 @@
     const canvas = stage.querySelector('canvas');
     let { w, h, ctx } = fitCanvas(canvas);
     let raf = 0, last = 0, acc = 0, pulseT = 0;
-    let best = 0;
-    try { best = parseInt(localStorage.getItem('sohin-snake-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
+    const lb = mountLeaderboard(stage.querySelector('.pg-rail'), 'snake', (p, b) => { best = b; });
+    let best = lb.getBest();
+    let newBest = false;
 
     let cols = 20, rows = 16, cell = 22, ox = 0, oy = 0;
     function layout() {
@@ -316,6 +507,7 @@
 
     function start() {
       reset();
+      newBest = false;
       G.state = 'play';
       stage.querySelector('#snStart').textContent = 'Restart';
     }
@@ -333,6 +525,7 @@
     stage.querySelector('#snStart').addEventListener('click', start);
 
     function onKey(e) {
+      if (isTypingTarget(e)) return;
       const map = {
         ArrowUp: [0, -1], KeyW: [0, -1],
         ArrowDown: [0, 1], KeyS: [0, 1],
@@ -378,10 +571,9 @@
       const hitSelf = G.body.some((s) => s.x === next.x && s.y === next.y);
       if (hitWall || hitSelf) {
         G.state = 'over';
-        if (G.score > best) {
-          best = G.score;
-          try { localStorage.setItem('sohin-snake-best', String(best)); } catch (e) { /* private mode */ }
-        }
+        const r = lb.submit(G.score);
+        best = r.best;
+        newBest = r.isNewBest;
         return;
       }
       G.body.unshift(next);
@@ -443,11 +635,11 @@
         ctx.fillText(G.state === 'ready' ? 'press an arrow or tap to start' : 'score — ' + G.score, w / 2, h / 2 - 10);
         ctx.font = '700 11px Manrope, sans-serif';
         ctx.fillStyle = 'rgba(' + ink + ',0.55)';
-        ctx.fillText(G.state === 'ready' ? 'eat diamonds, grow longer' : 'tap or press space to play again', w / 2, h / 2 + 18);
+        ctx.fillText(G.state === 'ready' ? 'eat diamonds, grow longer' : (newBest ? 'new personal best! · tap to play again' : 'tap or press space to play again'), w / 2, h / 2 + 18);
         ctx.textAlign = 'left';
       }
 
-      stage.querySelector('#snStat').textContent = 'score ' + G.score + ' · best ' + best + ' · length ' + G.body.length;
+      stage.querySelector('#snStat').textContent = lb.getPlayer() + ' · score ' + G.score + ' · best ' + best;
     }
 
     reset();
@@ -493,8 +685,9 @@
     const canvas = stage.querySelector('canvas');
     let { w, h, ctx } = fitCanvas(canvas);
     let raf = 0, last = 0;
-    let best = 0;
-    try { best = parseInt(localStorage.getItem('sohin-breaker-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
+    const lb = mountLeaderboard(stage.querySelector('.pg-rail'), 'breaker', (p, b) => { best = b; });
+    let best = lb.getBest();
+    let newBest = false;
 
     const keys = { left: false, right: false };
     const G = {
@@ -552,6 +745,7 @@
       G.score = 0;
       G.lives = 3;
       G.level = 1;
+      newBest = false;
       G.sparks = [];
       G.paddleX = w / 2 - G.paddleW / 2;
       buildBricks();
@@ -582,6 +776,7 @@
       if (G.state !== 'play') start();
     });
     function onKeyDown(e) {
+      if (isTypingTarget(e)) return;
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') { e.preventDefault(); keys.left = true; }
       if (e.code === 'ArrowRight' || e.code === 'KeyD') { e.preventDefault(); keys.right = true; }
       if (e.code === 'Space' && G.state !== 'play') { e.preventDefault(); start(); }
@@ -652,10 +847,9 @@
         G.lives--;
         if (G.lives <= 0) {
           G.state = 'over';
-          if (G.score > best) {
-            best = G.score;
-            try { localStorage.setItem('sohin-breaker-best', String(best)); } catch (e) { /* private mode */ }
-          }
+          const r = lb.submit(G.score);
+          best = r.best;
+          newBest = r.isNewBest;
         } else {
           parkBall();
           launchBall();
@@ -713,11 +907,11 @@
         ctx.fillText(G.state === 'ready' ? 'tap or press space to play' : 'score — ' + G.score, w / 2, h / 2 + 28);
         ctx.font = '700 11px Manrope, sans-serif';
         ctx.fillStyle = 'rgba(' + ink + ',0.55)';
-        ctx.fillText(G.state === 'ready' ? 'break all the ink blocks' : 'tap to play again', w / 2, h / 2 + 56);
+        ctx.fillText(G.state === 'ready' ? 'break all the ink blocks' : (newBest ? 'new personal best! · tap to play again' : 'tap to play again'), w / 2, h / 2 + 56);
         ctx.textAlign = 'left';
       }
 
-      stage.querySelector('#brStat').textContent = 'score ' + G.score + ' · best ' + best + ' · level ' + G.level;
+      stage.querySelector('#brStat').textContent = lb.getPlayer() + ' · score ' + G.score + ' · best ' + best + ' · lvl ' + G.level;
     }
 
     buildBricks();
@@ -757,8 +951,9 @@
     const canvas = stage.querySelector('canvas');
     let { w, h, ctx } = fitCanvas(canvas);
     let raf = 0, last = 0;
-    let best = 0;
-    try { best = parseInt(localStorage.getItem('sohin-stack-best') || '0', 10) || 0; } catch (e) { /* private mode */ }
+    const lb = mountLeaderboard(stage.querySelector('.pg-rail'), 'stack', (p, b) => { best = b; });
+    let best = lb.getBest();
+    let newBest = false;
 
     const BH = 24;
     const G = {
@@ -803,6 +998,7 @@
 
     function start() {
       reset();
+      newBest = false;
       G.state = 'play';
       stage.querySelector('#stStart').textContent = 'Restart';
     }
@@ -828,10 +1024,9 @@
           G.debris.push({ dx: curLeft + cur.w / 2 - w / 2, level: level, w: cur.w, dy: 0, vy: 0, vx: delta > 0 ? 40 : -40 });
           G.active = null;
           G.state = 'over';
-          if (G.score > best) {
-            best = G.score;
-            try { localStorage.setItem('sohin-stack-best', String(best)); } catch (e) { /* private mode */ }
-          }
+          const r = lb.submit(G.score);
+          best = r.best;
+          newBest = r.isNewBest;
           return;
         }
         G.blocks.push({ dx: left + overlap / 2 - w / 2, w: overlap });
@@ -851,6 +1046,7 @@
     stage.querySelector('#stStart').addEventListener('click', start);
     canvas.addEventListener('pointerdown', drop);
     function onKey(e) {
+      if (isTypingTarget(e)) return;
       if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') {
         e.preventDefault();
         drop();
@@ -958,11 +1154,11 @@
         ctx.fillText(G.state === 'ready' ? 'tap or press space to stack' : 'height — ' + G.score, w / 2, h * 0.28);
         ctx.font = '700 11px Manrope, sans-serif';
         ctx.fillStyle = 'rgba(' + ink + ',0.55)';
-        ctx.fillText(G.state === 'ready' ? 'drop cleanly to keep width' : 'tap to stack again', w / 2, h * 0.28 + 28);
+        ctx.fillText(G.state === 'ready' ? 'drop cleanly to keep width' : (newBest ? 'new personal best! · tap to stack again' : 'tap to stack again'), w / 2, h * 0.28 + 28);
         ctx.textAlign = 'left';
       }
 
-      stage.querySelector('#stStat').textContent = 'height ' + G.score + ' · best ' + best;
+      stage.querySelector('#stStat').textContent = lb.getPlayer() + ' · height ' + G.score + ' · best ' + best;
     }
 
     reset();
@@ -1501,8 +1697,9 @@
     const canvas = stage.querySelector('canvas');
     let { w, h, ctx } = fitCanvas(canvas);
     let raf = 0, last = 0;
-    let best = 0;
-    try { best = parseInt(localStorage.getItem('sohin-runner-best') || '0', 10); } catch (e) { /* private mode */ }
+    const lb = mountLeaderboard(stage.querySelector('.pg-rail'), 'runner', (p, b) => { best = b; });
+    let best = lb.getBest();
+    let newBest = false;
 
     const G = {
       state: 'ready', // ready | play | over
@@ -1522,6 +1719,7 @@
     }
     function start() {
       reset();
+      newBest = false;
       G.state = 'play';
       stage.querySelector('#rnStart').textContent = 'Restart';
     }
@@ -1534,6 +1732,7 @@
     stage.querySelector('#rnStart').addEventListener('click', start);
     canvas.addEventListener('pointerdown', jump);
     function onKey(e) {
+      if (isTypingTarget(e)) return;
       if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); jump(); }
     }
     document.addEventListener('keydown', onKey);
@@ -1572,10 +1771,9 @@
         const oy = Math.max(groundY() - o.h, Math.min(py, groundY()));
         if ((px - ox) * (px - ox) + (py - oy) * (py - oy) < (R - 1.5) * (R - 1.5)) {
           G.state = 'over';
-          if (G.score > best) {
-            best = Math.floor(G.score);
-            try { localStorage.setItem('sohin-runner-best', String(best)); } catch (e) { /* private mode */ }
-          }
+          const r = lb.submit(Math.floor(G.score));
+          best = r.best;
+          newBest = r.isNewBest;
         }
       }
     }
@@ -1623,12 +1821,12 @@
         ctx.fillText(G.state === 'ready' ? 'tap or press space to run' : 'over — ' + Math.floor(G.score), w / 2, h / 2 - 12);
         ctx.font = '700 11px Manrope, sans-serif';
         ctx.fillStyle = 'rgba(' + ink + ',0.55)';
-        ctx.fillText(G.state === 'ready' ? 'jump the falling type' : 'tap to run again', w / 2, h / 2 + 16);
+        ctx.fillText(G.state === 'ready' ? 'jump the falling type' : (newBest ? 'new personal best! · tap to run again' : 'tap to run again'), w / 2, h / 2 + 16);
         ctx.textAlign = 'left';
       }
 
       stage.querySelector('#rnStat').textContent =
-        'score ' + Math.floor(G.score) + ' · best ' + best + ' · ' + Math.round(G.speed) + ' px/s';
+        lb.getPlayer() + ' · score ' + Math.floor(G.score) + ' · best ' + best;
     }
 
     function loop(now) {
@@ -1668,13 +1866,13 @@
        and the win test compares against its length */
     const GLYPHS = ['∿', '∴', '◐', '⌘', '▞', '✳', '†', '§'];
     let first = null, lock = false, moves = 0, matched = 0, t0 = 0, timer = 0;
-    let bestMoves = 0;
-    try { bestMoves = parseInt(localStorage.getItem('sohin-pairs-best') || '0', 10); } catch (e) { /* private mode */ }
+    const lb = mountLeaderboard(stage.querySelector('.pg-rail'), 'pairs', (p, b) => { bestMoves = b; stat(); });
+    let bestMoves = lb.getBest();
 
     function stat() {
       const secs = t0 ? Math.floor((Date.now() - t0) / 1000) : 0;
       stage.querySelector('#prStat').textContent =
-        moves + ' moves · ' + secs + 's · best ' + (bestMoves || '—');
+        lb.getPlayer() + ' · ' + moves + ' moves · ' + secs + 's · best ' + (bestMoves || '—');
     }
 
     function deal() {
@@ -1720,11 +1918,10 @@
     function win() {
       clearInterval(timer);
       const secs = Math.floor((Date.now() - t0) / 1000);
-      if (!bestMoves || moves < bestMoves) {
-        bestMoves = moves;
-        try { localStorage.setItem('sohin-pairs-best', String(bestMoves)); } catch (e) { /* private mode */ }
-      }
-      stage.querySelector('#prWinText').textContent = 'Cleared in ' + moves + ' moves · ' + secs + 's';
+      const r = lb.submit(moves);
+      bestMoves = r.best;
+      stage.querySelector('#prWinText').textContent =
+        'Cleared in ' + moves + ' moves · ' + secs + 's' + (r.isNewBest ? ' — New best!' : '');
       winEl.hidden = false;
       stat();
     }

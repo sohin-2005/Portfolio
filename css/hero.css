@@ -186,19 +186,26 @@ html.intro-opening .hero-mark {
    on a phone.
 */
 @media (max-width: 820px) {
-  .hero { padding: 3vh 16px 0; }
+  .hero { padding: 4vh 20px 0; }
 
   .hero-stage {
-    grid-template-columns: minmax(0, 1fr) clamp(76px, 20vw, 114px);
-    gap: 20px;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 14px;
   }
   .hero-tilt {
     grid-column: 1;
-    justify-self: end;
-    width: min(100%, 430px);
+    justify-self: center;
+    width: min(86vw, 340px);
   }
-  .hero-mark { width: 100%; height: auto; }
-  .hero-sub { grid-column: 2; margin: 0 0 5px; }
+  .hero-mark { width: 100%; height: auto; margin: 0 auto; }
+  .hero-sub {
+    grid-column: 1;
+    justify-self: center;
+    margin: 0;
+    max-width: 30ch;
+    text-align: center;
+  }
 }
 
 /* ---------- Reduced motion ----------

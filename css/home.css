@@ -94,8 +94,16 @@ nav.main-nav {
 
 /* ---------- Responsive ---------- */
 @media (max-width: 820px) {
-  nav.main-nav { grid-template-columns: repeat(2, 1fr); align-items: start; padding: 4vh 20px 0; row-gap: 28px; }
+  nav.main-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    padding: 3.5vh 20px 0;
+    gap: 16px 26px;
+  }
   .copyright { display: none; }
-  .bottom { grid-template-columns: 1fr; padding: 5vh 24px 20px; gap: 44px; }
-  .main-nav .nav-item[href="template.html"] { grid-column: 2; }
+  .bottom { grid-template-columns: 1fr; padding: 4vh 20px 24px; gap: 28px; }
+  .bottom .illus { order: -1; }
+  .blurb p { max-width: 34ch; }
 }
